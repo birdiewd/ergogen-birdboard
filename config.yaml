@@ -117,9 +117,9 @@ units:
   usb_port_clear: 0.5 # clearance either side of it in the wall opening
   usb_notch_w: usb_port_w + 2 usb_port_clear       # wall opening's width (9.94)
   usb_notch_down: 3.3 # opening reaches this far below the port centre (open to the top)
-  # The plate's top layer bumps out over each opening, filling it across the wall's thickness
-  # (flush with the wall's outside) with case_clear each side, so the case's top reads as one
-  # surface. Only the top layer: the plug keeps the room under it, up to the frame layer's top.
+  # The plate (both layers, its full thickness) bumps out over each opening, filling it across
+  # the wall's thickness (flush with the wall's outside) with case_clear each side, so the
+  # case's top reads as one surface. The plug has the room under it, up to the plate's underside.
   usb_tab_w: usb_notch_w - 2 case_clear
   # Keycaps (art/keycaps.js): low profile, for the KS-33's MX-style cross stem, one piece,
   # printed top down with the flat face on the bed. The skirt ends level with the bottom of the
@@ -568,6 +568,8 @@ outlines:
   # Bottom (frame) layer of the switch plate: ribs between the keys, solid over the pods.
   frame:
     - name: _inside
+    - operation: add
+      name: usb_tabs
     - operation: subtract
       name: keys
     - operation: subtract
