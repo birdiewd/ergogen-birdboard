@@ -1,6 +1,9 @@
 meta:
   engine: 4.1.0
 units:
+  # Switch spacing, centre to centre, across the columns and down the rows (Ergogen's default
+  # is 19): every zone's key.spread and key.padding
+  sw_pitch: 18.7
   # Proxy Spacing Variables
   kx: cx
   ky: cy
@@ -48,7 +51,7 @@ units:
   insert_taper: 10    # its inside narrows downwards at this many degrees a side (wiring/build.js)
   insert_r_min: 1.1   #   down to this radius (2.2 mm, clear of the M2 screw), then runs straight
   # Switch plate (Gateron LP 2.0 / KS-33 dimensional drawing)
-  switch_cut: 13.9      # switch body at plate level: 14.00 +/- 0.03
+  switch_cut: 13.8      # switch body at plate level: 14.00 +/- 0.03
   print_tol: 0        # extra clearance added to each switch cutout for 3D printing (at 0.1 the
                       # printed holes were 0.1 mm loose each way)
   # Modules (both component side up, USB-C port at the top edge, pointing out of the top)
@@ -203,6 +206,9 @@ points:
       # Fix placement on KiCAD sheet.
       anchor:
         shift: [100, -100]
+      key:
+        spread: sw_pitch
+        padding: sw_pitch
       # Column nets C0-C5 run outer to inner.
       # Row nets: R0 top, R1 home, R2 bottom, R3 thumb (mod + thumbfan).
       columns:
@@ -228,10 +234,10 @@ points:
       rows:
         bottom:
           row_net: R2
-          col_up: 19
+          col_up: sw_pitch
         home:
           row_net: R1
-          col_up: 19
+          col_up: sw_pitch
         top:
           row_net: R0
           col_up: 0
@@ -239,6 +245,9 @@ points:
       anchor:
         ref: matrix_outer_bottom
         shift: [0, -1.1ky]
+      key:
+        spread: sw_pitch
+        padding: sw_pitch
       # Thumb row, first half: wired to the outer, pinky and ring columns.
       # col_up reaches the column's bottom key: 1.1ky, plus the ring column's 0.5ky stagger.
       columns:
@@ -258,6 +267,9 @@ points:
       anchor:
         ref: matrix_inner_bottom
         shift: [-1.4kx, -1.2ky]
+      key:
+        spread: sw_pitch
+        padding: sw_pitch
       # Thumb row, second half: wired to the middle, index and inner columns.
       columns:
         outer:
