@@ -32,7 +32,7 @@ const anchor = require(path.join(EG, 'anchor.js')).parse
 // ---------- switch, diode and wiring geometry (key frame, seen from the front, mm) ----------
 const PIN_COL = [-4.4, -4.7]     // Gateron LP KS-33 pin wired to the column
 const PIN_DIO = [2.6, -5.75]     // the other pin: the diode's anode leg
-const ART_COLOUR = '#f2ead8'     // the UV-printed moose and "moose" (output/art/print/)
+const ART_COLOUR = '#f2ead8'     // the UV-printed "moose" on the plate (output/art/print/)
 const DIODE_X = 7.2             // 1N4148 body runs up beside the switch, in the gap to the next key
 const ANODE = [DIODE_X, -5.75]   // anode leg bends over to PIN_DIO
 const CATHODE = [DIODE_X, 4.41]  // cathode leg meets the row wire here
@@ -414,16 +414,8 @@ const build = async ({ echo = false } = {}) => {
     }
     const right = mirroredRun(text)
     writeCases(right.cases, '_right', put)
-    // the moose on the underside, UV printed: a print file per half; the case's bottom is
-    // rebuilt only for its chamfer
     const caseChains = makerjs.model.findChains(results.outlines.case_outer.yaml)
     const caseOutline = makerjs.chain.toKeyPoints(caseChains.sort((a, b) => b.pathLength - a.pathLength)[0], 0.5)
-    const o = P.matrix_outer_top
-    const headChains = makerjs.model.findChains(results.outlines._head.yaml)
-    // (the insert holes are blind, from the floor up, so nothing on the underside has to keep
-    // clear of them)
-    const head = makerjs.chain.toKeyPoints(headChains.sort((a, b) => b.pathLength - a.pathLength)[0], 0.5)
-    const art = require('../art/moose')({ at: (x, y) => [o.x + x - 100, o.y + y + 62], head })
     // The case's bottom, rebuilt in 0.1 mm slices up to the top of the chamfer: the floor's
     // outline in each slice, inset by what the 45 degree chamfer takes at the slice's middle
     const dzs = 0.1, hi = U.case_chamfer
@@ -440,13 +432,9 @@ const build = async ({ echo = false } = {}) => {
     lipCheck(L, layout(L, false), caseInner, U, say)
     const fxc = mirror => p => (mirror ? [-p[0], p[1]] : p)
     for (const [suffix, mirror, base] of [['', false, results.cases.keyboard_case.jscad], ['_right', true, right.cases.keyboard_case.jscad || right.cases.keyboard_case]]) {
-      // the art never reaches the chamfer
-      const inlay = Inlay.build({ art, holes: [], depth: 0, outline: caseOutline, mirror, edge: U.case_chamfer })
-      const shape = caseOutline.map(p => (mirror ? [-p[0], p[1]] : p))
+      // no art on the case: the inlay only rebuilds its chamfered bottom
+      const inlay = Inlay.build({ art: [], holes: [], depth: 0, outline: caseOutline, mirror, edge: U.case_chamfer })
       put(`cases/keyboard_case${suffix}.jscad`, inlay.caseWith(Inlay.with2d(withInserts(base, mountHoles.map(fxc(mirror)), pockets.map(p => p.map(fxc(mirror))), U, lipSource(caseInner.map(fxc(mirror)), notches.map(n => n.map(fxc(mirror))), U)), 'case_outer'), slicesAt(mirror), { cut: false }))
-      put(`art/moose${suffix || '_left'}.svg`, Inlay.preview(inlay.flat, shape, []))
-      put(`art/print/print_case${suffix || '_left'}.svg`, Inlay.print(inlay.flat, shape, ART_COLOUR))
-      for (const w of inlay.warnings) say(`art${suffix} warning: ${w}`)
     }
     // "moose" on the plate's top face, below the thumb cluster: the word runs parallel to the
     // board's bottom edge there, centred in the band between the keycaps and the edge

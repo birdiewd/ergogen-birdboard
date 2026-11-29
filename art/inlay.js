@@ -1,4 +1,4 @@
-// Art for a part's face (the moose under the case, the word on the plate):
+// Art for a part's face (the word on the plate):
 //   - print: a true-size print file for the UV printer, the art alone (what the build uses)
 //   - preview: a picture of the art on its part
 //   - build: the checks (the art stays inside the face and clear of holes), and a two-colour

@@ -13,8 +13,7 @@ units:
   # Extra board on the left and bottom edges for M2 mounting holes. With it the edge is
   # 5 mm past the keycaps. The holes sit close to the keys: 1.9 mm past the key outline
   # (2.15 mm past the keycap edge) still clears an M2 head (3.8 mm), and leaves 3.1 mm to
-  # the board edge, so the moose's head line on the underside runs past without bending
-  # round them.
+  # the board edge.
   mount_pad: 3
   hole_d: 2.2         # M2 clearance hole (plate)
   hole_off: 1.9       # hole centre distance outside the key outline
@@ -430,10 +429,6 @@ outlines:
     - name: board
     - operation: add
       name: pods
-  # The moose's head line on the underside (art/moose.js): along the key area's edge, 2.5 mm
-  # inside the case edge, so it stays clear of the bottom chamfer.
-  _head:
-    - name: board
   # Reference only (not cut): where the modules sit, to check fit in the viewer.
   modules:
   # RP2040-Zero, top edge on the pod's top edge, USB-C facing up

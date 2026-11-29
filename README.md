@@ -24,39 +24,30 @@ The printable STLs are kept in the repo in `stl/`:
 | `keyboard_case.stl`, `keyboard_case_right.stl` | cases, with the module seats and standoffs, and a 0.8 mm chamfer round the bottom edge. A lip runs round the inside of the wall for the plate's edge to rest on: its top is level with the plate's underside, `lip_w` (1.2 mm) wide, with a 45° underside so it prints without supports, and it stops either side of each USB opening, with no lip across it. Each standoff is 5 mm across under the plate and flares out at 10° a side to 6.9 mm on the floor (`standoff_*`), trimmed where it would reach into a module's pocket. Its M2 heat-set insert hole is 3.2 mm across at the top and narrows at 10° a side to 2.2 mm, then runs straight down to the floor (`insert_*` in config.yaml) |
 | `switchplate.stl`, `switchplate_right.stl` | switch plates (they also cover the pods) |
 
-The case and plate print in one colour. The art on them is UV printed afterwards.
+The case and plate print in one colour. The art on the plate is UV printed afterwards.
 
 ## The art, UV printed
 
-Seen from below, each case reads as a cartoon moose head, drawn in one colour in
-[art/moose.js](art/moose.js):
-- **Head:** a line just inside the case edge, following it round the key area.
-- **Antlers:** small blocky antlers with three prongs each, in the two pods.
-- **Face:** a simple line face on the thumb-cluster muzzle.
-
-The word "moose" is also hand-lettered on top of each switch plate, in [art/text.js](art/text.js).
+The word "moose" is hand-lettered on top of each switch plate, in [art/text.js](art/text.js).
 It sits in the band of plate below the thumb cluster, which still shows with the keycaps on,
 and runs parallel to the bottom edge. It reads left to right on both halves.
 
-Both are printed on the eufyMake E1, like the keycap legends. `npm run stl` writes the print
-files to `art/print/`:
-- `print_case_left.svg`, `print_case_right.svg`: the moose, as seen looking at the case's
-  underside.
-- `print_plate_left.svg`, `print_plate_right.svg`: the word, as seen looking down on the plate.
+It's printed on the eufyMake E1, like the keycap legends. `npm run stl` writes the print
+files to `art/print/`: `print_plate_left.svg` and `print_plate_right.svg`, the word as seen
+looking down on the plate.
 
-Each is true size, and the drawing is exactly the part's outline's bounding box (the case
-169.8 × 105.9 mm, the plate 165.7 × 101.8 mm). The art is filled shapes in a cream colour,
-with no strokes and nothing else in the file.
+Each is true size, and the drawing is exactly the plate's outline's bounding box. The art is
+filled shapes in a cream colour, with no strokes and nothing else in the file.
 
-1. Put the case upside down on the E1's bed, floor up. For the plate, put it top up.
-2. In eufyMake Studio, import that part's print file. Line the drawing's edges up with the
-   part's outermost edges in the camera view, and size it to the part if it isn't already.
-3. Use a white underlay on a dark case or plate, so the cream stays bright.
+1. Put the plate top up on the E1's bed.
+2. In eufyMake Studio, import that half's print file. Line the drawing's edges up with the
+   plate's outermost edges in the camera view, and size it to the plate if it isn't already.
+3. Use a white underlay on a dark plate, so the cream stays bright.
 4. Print, then do the other half with its own file.
 
-`npm run build` also writes previews, the art drawn on its part: `output/art/moose_left.svg`
-and `moose_right.svg` (seen from below), and `output/art/text_left.svg` and `text_right.svg`
-(seen from above, with the keycaps shaded, so you can see the word stays clear of them).
+`npm run build` also writes previews, the word drawn on its plate: `output/art/text_left.svg`
+and `text_right.svg` (seen from above, with the keycaps shaded, so you can see the word stays
+clear of them).
 
 ## Keycaps and legends
 

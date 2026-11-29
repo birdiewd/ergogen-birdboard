@@ -82,7 +82,7 @@
 <aside>
   <div data-side="outlines"><h2>Outlines</h2><div id="dxfList"></div></div>
   <div data-side="cases"><h2>Cases</h2><div id="stlList"></div></div>
-  <div data-side="art"><h2>Art</h2><div class="hint">The moose on the left case's underside, seen from below (output/art/moose_left.svg). It's redrawn after every build.</div></div>
+  <div data-side="art"><h2>Art</h2><div class="hint">The word on the left switch plate's top, seen from above with the keycaps shaded (output/art/text_left.svg). It's redrawn after every build.</div></div>
 </aside>
 <section id="editor">
   <div id="edBar">
@@ -678,9 +678,9 @@ es.onmessage = async ev => {
   showBanner()
   if (st.status === 'ok' && st.time !== lastBuild) {
     lastBuild = st.time
-    // the moose preview, reloaded after each build
+    // the plate art's preview, reloaded after each build
     $('artImg').onload = () => ($('artEmpty').style.display = 'none')
-    $('artImg').src = '/output/art/moose_left.svg?t=' + Date.parse(st.time)
+    $('artImg').src = '/output/art/text_left.svg?t=' + Date.parse(st.time)
     await Promise.all([dxf.update(st.dxf), three.update(st.stl)])
   }
 }
