@@ -1,4 +1,5 @@
-// Art for a part's face (the word on the plate):
+// Art for a part's face. No part has art now; the build uses caseWith (with no art, cut: false)
+// to rebuild the case's chamfered bottom, and with2d, polyExpr and inset. The rest:
 //   - print: a true-size print file for the UV printer, the art alone (what the build uses)
 //   - preview: a picture of the art on its part
 //   - build: the checks (the art stays inside the face and clear of holes), and a two-colour

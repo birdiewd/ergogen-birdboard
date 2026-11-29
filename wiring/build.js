@@ -32,7 +32,6 @@ const anchor = require(path.join(EG, 'anchor.js')).parse
 // ---------- switch, diode and wiring geometry (key frame, seen from the front, mm) ----------
 const PIN_COL = [-4.4, -4.7]     // Gateron LP KS-33 pin wired to the column
 const PIN_DIO = [2.6, -5.75]     // the other pin: the diode's anode leg
-const ART_COLOUR = '#f2ead8'     // the UV-printed "moose" on the plate (output/art/print/)
 const DIODE_X = 7.2             // 1N4148 body runs up beside the switch, in the gap to the next key
 const ANODE = [DIODE_X, -5.75]   // anode leg bends over to PIN_DIO
 const CATHODE = [DIODE_X, 4.41]  // cathode leg meets the row wire here
@@ -435,28 +434,6 @@ const build = async ({ echo = false } = {}) => {
       // no art on the case: the inlay only rebuilds its chamfered bottom
       const inlay = Inlay.build({ art: [], holes: [], depth: 0, outline: caseOutline, mirror, edge: U.case_chamfer })
       put(`cases/keyboard_case${suffix}.jscad`, inlay.caseWith(Inlay.with2d(withInserts(base, mountHoles.map(fxc(mirror)), pockets.map(p => p.map(fxc(mirror))), U, lipSource(caseInner.map(fxc(mirror)), notches.map(n => n.map(fxc(mirror))), U)), 'case_outer'), slicesAt(mirror), { cut: false }))
-    }
-    // "moose" on the plate's top face, below the thumb cluster: the word runs parallel to the
-    // board's bottom edge there, centred in the band between the keycaps and the edge
-    const edgeA = K('mod_ring_thumb', 0.5 * U.px, -0.5 * U.py - U.mount_pad)
-    const edgeB = K('thumbfan_home_thumb', -0.75 * U.px - U.mount_pad, -0.5 * U.py)
-    const textAngle = Math.atan2(edgeB[1] - edgeA[1], edgeB[0] - edgeA[0]) * 180 / Math.PI
-    const textCentre = G.add(K('thumbfan_outer_thumb', 7, -15.8), G.rot([3.5, 0], textAngle))
-    const keycaps = Object.values(P).map(p => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) =>
-      G.add([p.x, p.y], G.rot([a * ((p.meta.width || U.kx) - 0.5) / 2, b * ((p.meta.height || U.ky) - 0.5) / 2], p.r))))
-    for (const [suffix, mirror, base] of [['', false, results.cases.switchplate.jscad], ['_right', true, right.cases.switchplate.jscad || right.cases.switchplate]]) {
-      const fx = p => (mirror ? [-p[0], p[1]] : p)
-      const text = require('../art/text')({ centre: fx(textCentre), angle: mirror ? -textAngle : textAngle })
-      // UV printed on the plate's top: only the checks and the print file; the plate itself
-      // stays as Ergogen makes it
-      const inlay = Inlay.build({ art: text, holes: mountHoles.map(fx), holeR: U.hole_d / 2 + 0.4, depth: 0, outline: outline.map(fx), top: U.frame_t + U.plate_t })
-      put(`art/text${suffix || '_left'}.svg`, Inlay.preview(inlay.flat, outline.map(fx), mountHoles.map(fx), { case: '#7a5536', art: ART_COLOUR }, { fromTop: true, extra: keycaps.map(k => k.map(fx)) }))
-      put(`art/print/print_plate${suffix || '_left'}.svg`, Inlay.print(inlay.flat, outline.map(fx), ART_COLOUR, { fromTop: true }))
-      for (const w of inlay.warnings) say(`text${suffix} warning: ${w}`)
-      for (const p of inlay.flat.lines.flatMap(l => l.pts)) {
-        const k = keycaps.find(c => G.pointPoly(fx(p), c).inside)
-        if (k) { say(`text${suffix} warning: hidden under a keycap at (${p[0].toFixed(1)}, ${p[1].toFixed(1)})`); break }
-      }
     }
     // keycaps, the keymap planner's layout, the legend holder and the UV print files
     const ext = makerjs.measure.modelExtents(results.outlines.case_outer.yaml)

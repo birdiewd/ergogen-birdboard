@@ -1,8 +1,7 @@
 # birdboard v4.6
 
-A split keyboard designed with [Ergogen](https://ergogen.xyz). The art on the case and plate,
-and the keycap legends, are UV printed. It's handwired, like the
-[Scotto44](https://scottokeebs.com/blogs/keyboards/scotto44): there is no PCB. The Gateron
+A split keyboard designed with [Ergogen](https://ergogen.xyz). The keycap legends are UV printed.
+It's handwired, like the [Scotto44](https://scottokeebs.com/blogs/keyboards/scotto44): there is no PCB. The Gateron
 low-profile switches clip into a 3D-printed plate that covers just the keys. The 1N4148 diodes
 and the 18 AWG solid copper rows and columns are soldered straight onto the switch pins. Each
 half has two pods at the top of its case. The RP2040-Zero sits in the outer one, and its USB-C
@@ -24,30 +23,7 @@ The printable STLs are kept in the repo in `stl/`:
 | `keyboard_case.stl`, `keyboard_case_right.stl` | cases, with the module seats and standoffs, and a 0.8 mm chamfer round the bottom edge. A lip runs round the inside of the wall for the plate's edge to rest on: its top is level with the plate's underside, `lip_w` (1.2 mm) wide, with a 45° underside so it prints without supports, and it stops either side of each USB opening, with no lip across it. Each standoff is 5 mm across under the plate and flares out at 10° a side to 6.9 mm on the floor (`standoff_*`), trimmed where it would reach into a module's pocket. Its M2 heat-set insert hole is 3.2 mm across at the top and narrows at 10° a side to 2.2 mm, then runs straight down to the floor (`insert_*` in config.yaml) |
 | `switchplate.stl`, `switchplate_right.stl` | switch plates (they also cover the pods) |
 
-The case and plate print in one colour. The art on the plate is UV printed afterwards.
-
-## The art, UV printed
-
-The word "moose" is hand-lettered on top of each switch plate, in [art/text.js](art/text.js).
-It sits in the band of plate below the thumb cluster, which still shows with the keycaps on,
-and runs parallel to the bottom edge. It reads left to right on both halves.
-
-It's printed on the eufyMake E1, like the keycap legends. `npm run stl` writes the print
-files to `art/print/`: `print_plate_left.svg` and `print_plate_right.svg`, the word as seen
-looking down on the plate.
-
-Each is true size, and the drawing is exactly the plate's outline's bounding box. The art is
-filled shapes in a cream colour, with no strokes and nothing else in the file.
-
-1. Put the plate top up on the E1's bed.
-2. In eufyMake Studio, import that half's print file. Line the drawing's edges up with the
-   plate's outermost edges in the camera view, and size it to the plate if it isn't already.
-3. Use a white underlay on a dark plate, so the cream stays bright.
-4. Print, then do the other half with its own file.
-
-`npm run build` also writes previews, the word drawn on its plate: `output/art/text_left.svg`
-and `text_right.svg` (seen from above, with the keycaps shaded, so you can see the word stays
-clear of them).
+The case and plate print in one colour.
 
 ## Keycaps and legends
 

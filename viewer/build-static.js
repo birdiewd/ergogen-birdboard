@@ -4,10 +4,10 @@
 //                                     server calls taken out (patched below; the build fails loudly
 //                                     if a patch no longer matches the page)
 //   dist/status.json                  what the dev server streams over /events
-//   dist/output/                      everything the build makes (outlines, cases as .stl, art, ...)
+//   dist/output/                      everything the build makes (outlines, cases as .stl, ...)
 //   dist/vendor/three/                three.js, for the 3D tab
 //   dist/art, fonts, keymap           files the keymap page loads
-//   dist/moose-birdboard-downloads.zip   every case STL plus the art (SVG print files and previews)
+//   dist/moose-birdboard-downloads.zip   every case STL
 //
 // CLI: node viewer/build-static.js   (same as `pnpm run build:site`)
 
@@ -109,7 +109,7 @@ const patchIndex = html => {
   // links
   html = patch(html, '<a href="/keymap" ', '<a href="/keymap.html" ', 'the keymap link')
   html = patch(html, 'Keymap ↗</a>',
-    `Keymap ↗</a>\n  <a href="/${ZIP_NAME}" download style="color: var(--accent); text-decoration: none; padding: 4px 8px" title="Every case STL and the art print files">Download STL + art (.zip)</a>`,
+    `Keymap ↗</a>\n  <a href="/${ZIP_NAME}" download style="color: var(--accent); text-decoration: none; padding: 4px 8px" title="Every case STL">Download STLs (.zip)</a>`,
     'the keymap link text')
   html = patch(html, '<title>Ergogen viewer</title>', '<title>Moose birdboard</title>', 'the title')
   return html
@@ -208,11 +208,8 @@ const main = async () => {
   }
   fs.writeFileSync(path.join(DIST, 'status.json'), JSON.stringify(status, null, 2))
 
-  // one download: every case STL plus the art
-  const entries = [
-    ...status.stl.map(f => ({ name: 'stl/' + path.posix.basename(f), data: fs.readFileSync(path.join(OUT, f)) })),
-    ...walk(path.join(OUT, 'art')).map(f => ({ name: 'art/' + f, data: fs.readFileSync(path.join(OUT, 'art', f)) })),
-  ]
+  // one download: every case STL
+  const entries = status.stl.map(f => ({ name: 'stl/' + path.posix.basename(f), data: fs.readFileSync(path.join(OUT, f)) }))
   fs.writeFileSync(path.join(DIST, ZIP_NAME), makeZip(entries))
   console.log(`dist/ ready: ${status.dxf.length} outlines, ${status.stl.length} STLs, ${entries.length} files in ${ZIP_NAME}`)
   return 0
