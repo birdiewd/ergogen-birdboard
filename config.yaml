@@ -76,7 +76,7 @@ units:
   btn_wall: 1.2                # guide tube wall
   btn_tube_z: case_floor + mcu_t + btn_h + btn_clear   # tube's bottom, from the case bottom
   btn_tube_len: plate_z - btn_tube_z                   # how far it hangs below the plate
-  ring_gap: 0.8                # RESET ring: from the hole's edge to the groove
+  ring_gap: 1.2               # RESET ring: from the hole's edge to the groove
   ring_w: 0.5                  #   groove width
   ring_depth: 0.3              #   groove depth into the plate's top
   # +1, or -1 in the mirrored (right half) run (wiring/build.js): the mirrored run flips every
