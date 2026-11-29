@@ -122,14 +122,16 @@ units:
   # case's top reads as one surface. The plug has the room under it, up to the plate's underside.
   usb_tab_w: usb_notch_w - 2 case_clear
   # Keycaps (art/keycaps.js): low profile, for the KS-33's MX-style cross stem, one piece,
-  # printed top down with the flat face on the bed. The skirt ends level with the bottom of the
-  # stem post, and the post rides on the switch's slider, so the skirt can't reach the housing
-  # or the plate at bottom-out.
+  # printed top down with the flat face on the bed. The stem post runs cap_stem_ext past the
+  # skirt's bottom, and the post rides on the switch's slider, so the skirt can't reach the
+  # housing or the plate at bottom-out.
   cap_pitch: 19       # key spacing; a cap is this wide per unit, less cap_gap
   cap_gap: 1          # between neighbouring caps
   cap_draft: 0.9      # the top is this much smaller than the bottom on every side
   cap_top_t: 1.2      # top thickness
-  cap_skirt: 3.3      # skirt height below the top, the same as the stem's length
+  cap_skirt: 3.3      # skirt height below the top
+  cap_stem_ext: 1     # the stem post sticks out this far below the skirt's bottom (the socket
+                      #   moves down with it, so the cap sits this much higher on the switch)
   cap_wall: 1.6       # skirt thickness
   cap_r_bottom: 1   # corner radius at the skirt's bottom edge
   cap_r_top: 2      #   and at the top
@@ -141,8 +143,9 @@ units:
   cap_face_chamfer: 0.8   # the face's edge is chamfered this much, at 45 degrees
   # keycap_1u_homing (for F and J) has a homing groove cut into its face: a rounded bar
   # cap_homing_len long, cap_homing_r round, cap_homing_depth deep, cap_homing_in from the front
-  cap_seat: 3         # viewer only: the caps' skirt bottom above the plate's top on an
-                      #   unpressed switch, for the assembled view (an estimate)
+  cap_seat: 3         # viewer only: the caps' stem post bottom above the plate's top on an
+                      #   unpressed switch, for the assembled view (an estimate; the skirt's
+                      #   bottom is cap_stem_ext above that)
   cap_homing_len: 5
   cap_homing_r: 0.6
   cap_homing_in: 2.5

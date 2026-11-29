@@ -163,8 +163,10 @@ const scaffoldSource = (U, cap, { xmin, xmax, ceil, yi, a, say, ceilXY = null, x
     // the tines: sup_tine_root_w where they split off, tapering evenly to sup_w at their ends
     ends.forEach(e => { bar(J, e, rRoot, rTip); tips.push({ e, what }) })
   }
-  // (1) the post's underside (cap x = -R, the side facing down when printed), at its length's middle and each side of it
-  const zm = postTop / 2
+  // (1) the post's underside (cap x = -R, the side facing down when printed), at its length's
+  //     middle and each side of it (its length runs from cap_stem_ext past the skirt's bottom)
+  const ext = U.cap_stem_ext || 0
+  const zm = (postTop - ext) / 2
   target(tineZ.map(dz => [-R, 0, zm + dz]), tineZ.map(() => [-1, 0, 0]), U.sup_fan, 'post')
   // (2) the ceiling: x = xmax(z), at the middle of its height and each side of it
   //     (with ceilXY: where the sloping ceiling is at those heights, square to it)
@@ -203,8 +205,15 @@ const scaffoldSource = (U, cap, { xmin, xmax, ceil, yi, a, say, ceilXY = null, x
   // the drafted wall (2%), never short.
   const clearance = pt => {
     const [x, y, z] = Q(pt), zz = Math.max(z, 0)
-    const lat = Math.min(x - xmin(zz), xmax(zz) - x, yi - Math.abs(y), Math.hypot(x, y) - R)
-    if (z < 0) return lat > 0 ? Math.hypot(lat, z) : -z
+    const rad = Math.hypot(x, y) - R
+    const lat = Math.min(x - xmin(zz), xmax(zz) - x, yi - Math.abs(y), rad)
+    if (z < 0) {
+      // past the open end: the walls' ends, and the post sticking out cap_stem_ext
+      const wall = Math.min(x - xmin(0), xmax(0) - x, yi - Math.abs(y))
+      const toWall = wall > 0 ? Math.hypot(wall, z) : -z
+      const toPost = z >= -ext ? rad : Math.hypot(Math.max(rad, 0), z + ext)
+      return Math.min(toWall, toPost)
+    }
     if (!ceilXY) return Math.min(lat, ceil(y) - z)
     // the sloping ceiling: up to it (v) and right to it (h); the line between those two points
     // of it is nearer than it anywhere (the hollow is convex there), so measure to that line
@@ -453,7 +462,7 @@ const csSource = (U, cap, tol, points, { homing = false, supports = false, say =
   // Built-in supports (the *_supported files): a scaffold beside the cap, a separate solid that
   // touches the cap nowhere (see scaffoldSource).
   const scaffold = supports ? scaffoldSource(U, cap, { xmin, xmax, ceil, yi: yHol, a, say, ceilXY, xRight }) : ''
-  const cl = U.cap_cross + tol, cw = U.cap_cross_w + tol
+  const cl = U.cap_cross + tol, cw = U.cap_cross_w + tol, ext = U.cap_stem_ext || 0
   // homing: a rounded bar across the face, standing cap_cs_homing_bump proud of it
   const hr = U.cap_homing_r, hy = -cap.d / 2 + U.cap_draft + U.cap_homing_in, hz = S(hy) - dishY(hy) + U.cap_cs_homing_bump - hr
   const { turn, lift } = csPrint(U, cap)
@@ -467,13 +476,21 @@ const csSource = (U, cap, tol, points, { homing = false, supports = false, say =
 function cap() {
   const body = ${solid(mesh)};
   const hollow = ${solid(cav)};
-  const post = CSG.cylinder({ start: [0, 0, 0], end: [0, 0, ${r3(z1 + 0.3)}], radius: ${U.cap_post_d / 2}, resolution: 48 });
-  const socket = CSG.cube({ center: [0, 0, ${r3((U.cap_socket - 0.5) / 2)}], radius: [${r3(cl / 2)}, ${r3(cw / 2)}, ${r3((U.cap_socket + 0.5) / 2)}] })
-    .union(CSG.cube({ center: [0, 0, ${r3((U.cap_socket - 0.5) / 2)}], radius: [${r3(cw / 2)}, ${r3(cl / 2)}, ${r3((U.cap_socket + 0.5) / 2)}] }));
+  const post = CSG.cylinder({ start: [0, 0, ${r3(-ext)}], end: [0, 0, ${r3(z1 + 0.3)}], radius: ${U.cap_post_d / 2}, resolution: 48 });
+  // the post's part past the skirt's bottom (cap_stem_ext), from there to the post's foot (z = 0)
+  const stub = CSG.cylinder({ start: [0, 0, ${r3(-ext)}], end: [0, 0, 0], radius: ${U.cap_post_d / 2}, resolution: 48 });
+  const socket = CSG.cube({ center: [0, 0, ${r3((U.cap_socket - 0.5) / 2 - ext)}], radius: [${r3(cl / 2)}, ${r3(cw / 2)}, ${r3((U.cap_socket + 0.5) / 2)}] })
+    .union(CSG.cube({ center: [0, 0, ${r3((U.cap_socket - 0.5) / 2 - ext)}], radius: [${r3(cw / 2)}, ${r3(cl / 2)}, ${r3((U.cap_socket + 0.5) / 2)}] }));
   // everything taken out of the outside, as one cut: the hollow (less the post, which stays)
   // and the socket. (Cut one at a time, the CSG steps leave holes.)
   const cut = hollow.subtract(post).union(socket)${corner > 0 ? cornerCut : ''};
-  let cap = ${homing ? `body.union(CSG.roundedCylinder({ start: [${r3(-U.cap_homing_len / 2 + hr)}, ${r3(hy)}, ${r3(hz)}], end: [${r3(U.cap_homing_len / 2 - hr)}, ${r3(hy)}, ${r3(hz)}], radius: ${hr}, resolution: 32 }))` : 'body'}.subtract(cut);
+  let cap = ${homing ? `body.union(CSG.roundedCylinder({ start: [${r3(-U.cap_homing_len / 2 + hr)}, ${r3(hy)}, ${r3(hz)}], end: [${r3(U.cap_homing_len / 2 - hr)}, ${r3(hy)}, ${r3(hz)}], radius: ${hr}, resolution: 32 }))` : 'body'}.subtract(cut);${ext > 0 ? `
+  // the stub goes on by joining polygons, less the face both have at the post's foot (z = 0,
+  // inside the post), so they meet along its edge: a boolean union drops the stub on some caps
+  // (the cap's big mesh confuses it), and unioned into the body before the cut, the 1.5u's
+  // corner cut goes wrong
+  const foot = p => p.vertices.every(v => Math.abs(v.pos.z) < 1e-6 && Math.hypot(v.pos.x, v.pos.y) < ${r3(U.cap_post_d / 2 + 0.01)});
+  cap = CSG.fromPolygons(cap.toPolygons().filter(p => !foot(p)).concat(stub.subtract(socket).toPolygons().filter(p => !foot(p))));` : ''}
   // laid on its left face for printing
   cap = cap.rotateY(${turn}).translate([0, 0, ${lift}]);
 ${scaffold ? `  // the scaffold touches the cap nowhere, so the two go in one file as they are: a boolean
@@ -550,7 +567,7 @@ const M4 = {
 // Chicago caps print on their left face (csPrint). F and J (the index fingers' home
 // keys) take the homing cap; the bottom row takes the top row's cap turned round.
 const assembledCaps = (U, P, dx) => {
-  const seat = U.plate_z + U.frame_t + U.plate_t + U.cap_seat
+  const seat = U.plate_z + U.frame_t + U.plate_t + U.cap_seat + (U.cap_stem_ext || 0)
   const csUp = units => { const { turn, lift } = csPrint(U, capOf(U, units)); return M4.mul(M4.R('y', -turn), M4.T(0, 0, -lift)) }
   const out = {}
   const add = (file, M) => (out[`cases/${file}.stl`] = out[`cases/${file}.stl`] || []).push(M4.out(M))
