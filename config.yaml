@@ -78,7 +78,7 @@ units:
   btn_tube_len: plate_z - btn_tube_z                   # how far it hangs below the plate
   ring_gap: 1.2               # RESET ring: from the hole's edge to the groove
   ring_w: 0.5                  #   groove width
-  ring_depth: 0.3              #   groove depth into the plate's top
+  ring_depth: 0.8             #   groove depth into the plate's top
   # +1, or -1 in the mirrored (right half) run (wiring/build.js): the mirrored run flips every
   # shift, but the board is not mirrored, so the RESET ring's shift is flipped back with this
   mirror_sign: 1
