@@ -7,6 +7,7 @@
 //   dist/output/                      everything the build makes (outlines, cases as .stl, ...)
 //   dist/vendor/three/                three.js, for the 3D tab
 //   dist/art, fonts, keymap           files the keymap page loads
+//   dist/favicon.svg                  both pages' icon: a blank keycap
 //   dist/moose-birdboard-downloads.zip   every case STL
 //
 // CLI: node viewer/build-static.js   (same as `pnpm run build:site`)
@@ -191,6 +192,7 @@ const main = async () => {
   copyDir(OUT, path.join(DIST, 'output'))
   copyDir(path.join(THREE, 'build'), path.join(DIST, 'vendor', 'three', 'build'))
   copyDir(path.join(THREE, 'examples', 'jsm'), path.join(DIST, 'vendor', 'three', 'examples', 'jsm'))
+  fs.copyFileSync(path.join(__dirname, 'favicon.svg'), path.join(DIST, 'favicon.svg'))
   fs.mkdirSync(path.join(DIST, 'art'), { recursive: true })
   fs.copyFileSync(path.join(ROOT, 'art', 'legends.js'), path.join(DIST, 'art', 'legends.js'))
   copyDir(path.join(ROOT, 'keymap', 'fonts', 'fontawesome'), path.join(DIST, 'fonts', 'fontawesome'))

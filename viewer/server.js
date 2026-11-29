@@ -255,6 +255,7 @@ http.createServer((req, res) => {
   if (url.startsWith('/vendor/monaco/')) return serveUnder(res, MONACO, url.slice('/vendor/monaco/'.length))
   if (url === '/' || url === '/index.html') return sendFile(res, path.join(__dirname, 'index.html'))
   if (url === '/keymap' || url === '/keymap.html') return sendFile(res, path.join(__dirname, 'keymap.html'))
+  if (url === '/favicon.svg' || url === '/favicon.ico') return sendFile(res, path.join(__dirname, 'favicon.svg'))
   if (url === '/art/legends.js') return sendFile(res, path.join(ROOT, 'art', 'legends.js'))
   // the Font Awesome fonts, for the keymap planner
   if (url.startsWith('/fonts/fontawesome/')) return serveUnder(res, path.join(ROOT, 'keymap', 'fonts', 'fontawesome'), url.slice('/fonts/fontawesome/'.length))
