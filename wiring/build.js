@@ -199,7 +199,7 @@ const mirroredRun = text => {
   }
   const outlines = req('outlines.js').parse(config.outlines || {}, points, units)
   const cases = req('cases.js').parse(config.cases || {}, outlines, units)
-  return { cases }
+  return { cases, outlines }
 }
 
 // ---------- guide ----------
@@ -412,6 +412,16 @@ const build = async ({ echo = false } = {}) => {
       say(`wiring ${half}: ${g.keys.length} keys, ${g.nets.length} nets, ${g.crossings.length} column/row crossings`)
     }
     const right = mirroredRun(text)
+    // The wall's inner edge (_case_inner) is the inside outline grown by case_clear. Ergogen's
+    // offset can fold back on itself on awkward geometry (a loop half as long again as the
+    // outline it came from), and the case then comes out solid: stop the build if it does.
+    for (const [half, r] of [['left', results], ['right', right]]) {
+      // (Ergogen's results hold each outline's model in .yaml; mirroredRun's are the models)
+      const loops = name => makerjs.model.findChains(r.outlines[name].yaml || r.outlines[name])
+      const inside = loops('_inside'), inner = loops('_case_inner')
+      const d = inner.length === 1 && inside.length === 1 ? inner[0].pathLength - inside[0].pathLength : NaN
+      if (!(d >= 0 && d < 2 * Math.PI * U.case_clear + 0.5)) throw new Error(`case (${half}): _case_inner is ${inner.map(c => c.pathLength.toFixed(1)).join(' + ')} mm round against _inside's ${inside.map(c => c.pathLength.toFixed(1)).join(' + ')} mm: the case_clear offset went wrong and the case would be solid; nudge case_clear`)
+    }
     writeCases(right.cases, '_right', put)
     const caseChains = makerjs.model.findChains(results.outlines.case_outer.yaml)
     const caseOutline = makerjs.chain.toKeyPoints(caseChains.sort((a, b) => b.pathLength - a.pathLength)[0], 0.5)
