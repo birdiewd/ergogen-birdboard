@@ -201,6 +201,9 @@ units:
   holder_clear: 0.25  # pocket clearance round each cap's bottom edge
   holder_pocket: 2.4  # pocket depth (the cap sits on the pocket floor by its skirt)
   holder_floor: 2     # under the pockets
+  holder_stem_clear: 0.3  # each pocket's floor has a well for the cap's stem post (which sticks
+                          #   out cap_stem_ext below the skirt), this much bigger all round and
+                          #   this much deeper than it
   holder_margin: 6    # round the slots
 points:
   zones:

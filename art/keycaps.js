@@ -607,13 +607,19 @@ const holderSource = (U, layout) => {
     const cap = capOf(U, s.units)
     return `loft(${JSON.stringify(rrect(cap.w + 2 * c, cap.d + 2 * c, U.cap_r_bottom + c))}, ${U.holder_floor}, ${JSON.stringify(rrect(cap.w + 2 * c, cap.d + 2 * c, U.cap_r_bottom + c))}, ${t + 1}).translate([${r3(s.cx)}, ${r3(-s.cy)}, 0])`
   })
+  // a well in each pocket's floor under the cap's stem post, which sticks out cap_stem_ext
+  // below the skirt (the post is at the cap's centre, the slot's centre)
+  const ext = U.cap_stem_ext || 0, sc = U.holder_stem_clear || 0
+  const wellR = U.cap_post_d / 2 + sc, wellZ = U.holder_floor - ext - sc
+  if (ext > 0 && wellZ < 0.4) throw new Error(`keycap holder: the stem wells (${r3(ext + sc)} mm deep) leave only ${r3(wellZ)} mm of the ${U.holder_floor} mm floor (raise holder_floor)`)
+  const wells = ext > 0 ? layout.slots.map(s => `CSG.cylinder({ start: [${r3(s.cx)}, ${r3(-s.cy)}, ${r3(wellZ)}], end: [${r3(s.cx)}, ${r3(-s.cy)}, ${r3(U.holder_floor + 1)}], radius: ${r3(wellR)}, resolution: 48 })`) : []
   // the top-left corner is cut off, so the holder (and the print file, whose top-left it
   // is) can only go one way round
   return `function main() {
   const plate = CSG.cube({ corner1: [0, ${-layout.H}, 0], corner2: [${layout.W}, 0, ${t}] });
   const corner = CSG.cube({ center: [0, 0, ${t / 2}], radius: [5, 5, ${t}] }).rotateZ(45);
   return plate.subtract(corner).subtract([
-    ${pockets.join(',\n    ')}
+    ${[...pockets, ...wells].join(',\n    ')}
   ]);
 }
 `
