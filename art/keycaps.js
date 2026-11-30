@@ -566,7 +566,7 @@ const M4 = {
 // cap stands on its switch with the bottom of its skirt cap_seat above the plate's top. The
 // Chicago caps print on their left face (csPrint). F and J (the index fingers' home
 // keys) take the homing cap; the bottom row takes the top row's cap turned round.
-const assembledCaps = (U, P, dx) => {
+const assembledCaps = (U, P, { dx, dy }) => {
   const seat = U.plate_z + U.frame_t + U.plate_t + U.cap_seat + (U.cap_stem_ext || 0)
   const csUp = units => { const { turn, lift } = csPrint(U, capOf(U, units)); return M4.mul(M4.R('y', -turn), M4.T(0, 0, -lift)) }
   const out = {}
@@ -575,7 +575,7 @@ const assembledCaps = (U, P, dx) => {
     const p = P[id]
     if (!p) continue
     const units = Math.round(p.meta.width / U.kx * 4) / 4
-    const K = M4.mul(M4.T(half === 'left' ? p.x : dx - p.x, p.y, seat), M4.R('z', half === 'left' ? p.r : -p.r))
+    const K = M4.mul(M4.T(half === 'left' ? p.x : dx - p.x, half === 'left' ? p.y : p.y + dy, seat), M4.R('z', half === 'left' ? p.r : -p.r))
     const kind = csKind(id, units, half)
     const cs = kind.cap === 'top' ? 'keycap_cs_top_1u' : kind.homing ? 'keycap_cs_home_1u_homing' : kind.cap === 'thumb' ? 'keycap_cs_thumb_1_5u' : 'keycap_cs_home_1u'
     add(cs, M4.mul(K, kind.turned ? M4.R('z', 180) : M4.T(0, 0, 0), csUp(units)))
@@ -772,7 +772,7 @@ ${bg ? `<rect width="100%" height="100%" fill="${bg}"/>\n` : ''}${body}
 `
 
 // ---------- main ----------
-const build = ({ results, right, U, put, say, dx }) => {
+const build = ({ results, right, U, put, say, dx, shift }) => {
   const P = results.points
   const kmFile = path.join(ROOT, 'keymap', 'legends.json')
   const km = JSON.parse(fs.readFileSync(kmFile, 'utf8'))
@@ -879,7 +879,7 @@ const build = ({ results, right, U, put, say, dx }) => {
     put(`keymap/preview_${half}.svg`, svgDoc(W, H, prev.join('\n')))
   }
   say(`keymap: ${keys.length} keys, holder ${r3(holder.W)} x ${r3(holder.H)} mm`)
-  return { holder, assembled: assembledCaps(U, P, dx) }
+  return { holder, assembled: assembledCaps(U, P, shift) }
 }
 
 module.exports = { build, capOf, ORDER }

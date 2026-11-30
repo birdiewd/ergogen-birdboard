@@ -353,20 +353,22 @@ ${g.nets.map(n => `| ${n.net} | ${PINS[n.net]} | ${n.pts.length} | ${n.length.to
 // ---------- assembled view ----------
 // Where each case sits when the keyboard is put together, for the viewer (the STLs stay in
 // their print positions): the plate on the standoffs, and the right half (mirrored about
-// x = 0 by the build) moved across so the two inner edges face each other HALF_GAP apart.
+// x = 0 by the build) moved to sit directly under the left, HALF_GAP below it (its x mirrored
+// back over the left's span, so it lines up with it).
 const HALF_GAP = 40
+const assembledShift = ext => ({ dx: ext.low[0] + ext.high[0], dy: -(ext.high[1] - ext.low[1]) - HALF_GAP })
 const placement = (results, U, caps) => {
   const ext = makerjs.measure.modelExtents(results.outlines.case_outer.yaml)
-  const dx = 2 * ext.high[0] + HALF_GAP
+  const { dx, dy } = assembledShift(ext)
   const z = { switchplate: U.plate_z }
   const out = {}
   for (const name of Object.keys(results.cases)) {
     if (name.startsWith('_')) continue
     out[`cases/${name}.stl`] = [0, 0, z[name] || 0]
-    out[`cases/${name}_right.stl`] = [dx, 0, z[name] || 0]
+    out[`cases/${name}_right.stl`] = [dx, dy, z[name] || 0]
   }
   // the keycap holder, in front of the keyboard
-  out['cases/keycap_holder.stl'] = [ext.low[0] + 20, ext.low[1] - 15, 0]
+  out['cases/keycap_holder.stl'] = [ext.low[0] + 20, ext.low[1] + dy - 15, 0]
   // the Chicago keycaps on their keys, { instances: [a column-major 4 x 4 transform for each
   // copy] }, and the flat ones left out, { hidden: true } (art/keycaps.js, assembledCaps)
   Object.assign(out, caps.assembled || {})
@@ -447,7 +449,7 @@ const build = async ({ echo = false } = {}) => {
     }
     // keycaps, the keymap planner's layout, the legend holder and the UV print files
     const ext = makerjs.measure.modelExtents(results.outlines.case_outer.yaml)
-    const caps = require('../art/keycaps').build({ results, right, U, put, say, dx: 2 * ext.high[0] + HALF_GAP })
+    const caps = require('../art/keycaps').build({ results, right, U, put, say, dx: 2 * ext.high[0] + HALF_GAP, shift: assembledShift(ext) })
     put('cases/placement.json', JSON.stringify(placement(results, U, caps), null, 2))
     return { code: 0, clashes: 0, log: log.join('\n') }
   } catch (err) {
