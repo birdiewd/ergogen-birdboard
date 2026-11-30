@@ -601,25 +601,66 @@ const holderLayout = (U, keys) => {
   return { slots, W: 2 * U.holder_margin + rowW, H: 2 * U.holder_margin + (row + 1) * p }
 }
 
-const holderSource = (U, layout) => {
-  const t = U.holder_floor + U.holder_pocket, c = U.holder_clear
-  const pockets = layout.slots.map(s => {
-    const cap = capOf(U, s.units)
-    return `loft(${JSON.stringify(rrect(cap.w + 2 * c, cap.d + 2 * c, U.cap_r_bottom + c))}, ${U.holder_floor}, ${JSON.stringify(rrect(cap.w + 2 * c, cap.d + 2 * c, U.cap_r_bottom + c))}, ${t + 1}).translate([${r3(s.cx)}, ${r3(-s.cy)}, 0])`
+// How far a Chicago-style cap's face leans from level, for standing it in the holder with the
+// face as flat as it can be: a least-squares line through the profile's face (the parts of the
+// top no steeper than cap_cs_print_slope, above the chamfer), tilt = its slope in degrees (up
+// toward the back, +y, is positive) and z0 = where it is at the middle (y = 0), mm up from the
+// skirt's bottom.
+const faceTilt = (U, points) => {
+  const limit = Math.tan(U.cap_cs_print_slope * Math.PI / 180), c = U.cap_cs_edge
+  const face = points.filter((p, i) => {
+    const q = points[Math.max(0, i - 3)], r = points[Math.min(points.length - 1, i + 3)]
+    return p[1] >= 2 * c && Math.abs((r[1] - q[1]) / ((r[0] - q[0]) || 1e-9)) <= limit
   })
-  // a well in each pocket's floor under the cap's stem post, which sticks out cap_stem_ext
-  // below the skirt (the post is at the cap's centre, the slot's centre)
+  const n = face.length, my = face.reduce((m, p) => m + p[0], 0) / n, mz = face.reduce((m, p) => m + p[1], 0) / n
+  const slope = face.reduce((m, p) => m + (p[0] - my) * (p[1] - mz), 0) / face.reduce((m, p) => m + (p[0] - my) ** 2, 0)
+  return { tilt: Math.atan(slope) * 180 / Math.PI, z0: mz - slope * my }
+}
+
+// The holder's slots, each pocket tipped so its cap's face lies flat (faceTilt) with the face's
+// middle at the slot's middle, and every face's middle at one height above the bed (the
+// pockets' floors are at different heights to make it so): flat faces for the printer, at the
+// same distance from its head. holder_tilt: false makes them all upright instead.
+// A cap turned round on its key (the bottom row) sits turned round in its slot, so it tips the
+// other way. The holder's top is flat, high enough for the pocket walls on the tipped floors'
+// high sides.
+const holderSource = (U, layout, prof, say) => {
+  const c = U.holder_clear
   const ext = U.cap_stem_ext || 0, sc = U.holder_stem_clear || 0
-  const wellR = U.cap_post_d / 2 + sc, wellZ = U.holder_floor - ext - sc
-  if (ext > 0 && wellZ < 0.4) throw new Error(`keycap holder: the stem wells (${r3(ext + sc)} mm deep) leave only ${r3(wellZ)} mm of the ${U.holder_floor} mm floor (raise holder_floor)`)
-  const wells = ext > 0 ? layout.slots.map(s => `CSG.cylinder({ start: [${r3(s.cx)}, ${r3(-s.cy)}, ${r3(wellZ)}], end: [${r3(s.cx)}, ${r3(-s.cy)}, ${r3(U.holder_floor + 1)}], radius: ${r3(wellR)}, resolution: 48 })`) : []
+  const wellR = U.cap_post_d / 2 + sc
+  const rad = d => d * Math.PI / 180
+  // each slot: how its cap is tipped, and the face middle's height above the pocket's floor
+  const info = layout.slots.map(sl => {
+    const cap = capOf(U, sl.units)
+    const f = U.holder_tilt === false ? { tilt: 0, z0: 0 } : faceTilt(U, sl.cs === 'top' ? prof.top : prof.home)
+    const rot = (sl.turned ? 1 : -1) * f.tilt                      // rotateX that levels the face
+    const half = cap.d / 2 + c
+    return { sl, cap, rot, zFace: f.z0 * Math.cos(rad(rot)), yFace: -f.z0 * Math.sin(rad(rot)), run: half * Math.abs(Math.sin(rad(rot))) }
+  })
+  // the face's height H above the bed: the least that keeps every floor's low edge holder_floor up
+  const flat = U.holder_tilt === false
+  const H = flat ? 0 : Math.max(...info.map(i => U.holder_floor + i.run + i.zFace))
+  const place = i => `.rotateX(${r3(i.rot)}).translate([${r3(i.sl.cx)}, ${r3(-i.sl.cy - i.yFace)}, ${r3(flat ? U.holder_floor : H - i.zFace)}])`
+  // the floor's height at the pocket's middle, and the plate's height: the highest floor edge plus the pocket's depth
+  const mid = i => (flat ? U.holder_floor : H - i.zFace)
+  const t = Math.max(...info.map(i => mid(i) + i.run + U.holder_pocket))
+  const wellDepth = ext + sc
+  if (ext > 0 && Math.min(...info.map(i => mid(i) - wellDepth * Math.cos(rad(i.rot)))) < 0.4) throw new Error(`keycap holder: the stem wells (${r3(wellDepth)} mm deep) leave less than 0.4 mm under them (raise holder_floor)`)
+  const pockets = info.map(i => {
+    const o = JSON.stringify(rrect(i.cap.w + 2 * c, i.cap.d + 2 * c, U.cap_r_bottom + c))
+    // the pocket: the cap's outline up from its floor (local z = 0) far past the holder's top; and below it
+    // the well for the stem post, which sticks out ext below the skirt, along the cap's own axis
+    const well = ext > 0 ? `.union(CSG.cylinder({ start: [0, 0, ${r3(-wellDepth)}], end: [0, 0, 1], radius: ${r3(wellR)}, resolution: 48 }))` : ''
+    return `loft(${o}, 0, ${o}, ${r3(t + 12)})${well}${place(i)}`
+  })
+  if (!flat && say) say(`keycap holder: faces level, tipped ${[...new Set(info.map(i => r3(i.rot)))].join(', ')} degrees, face middles ${r3(H)} mm above the bed, ${r3(t)} mm thick`)
   // the top-left corner is cut off, so the holder (and the print file, whose top-left it
   // is) can only go one way round
   return `function main() {
-  const plate = CSG.cube({ corner1: [0, ${-layout.H}, 0], corner2: [${layout.W}, 0, ${t}] });
-  const corner = CSG.cube({ center: [0, 0, ${t / 2}], radius: [5, 5, ${t}] }).rotateZ(45);
+  const plate = CSG.cube({ corner1: [0, ${-layout.H}, 0], corner2: [${layout.W}, 0, ${r3(t)}] });
+  const corner = CSG.cube({ center: [0, 0, ${r3(t / 2)}], radius: [5, 5, ${r3(t)}] }).rotateZ(45);
   return plate.subtract(corner).subtract([
-    ${[...pockets, ...wells].join(',\n    ')}
+    ${pockets.join(',\n    ')}
   ]);
 }
 `
@@ -760,7 +801,7 @@ const build = ({ results, right, U, put, say, dx }) => {
     if (a > bw || b > bd) throw new Error(`keycap holder: ${r3(holder.W)} x ${r3(holder.H)} mm doesn't fit on the ${U.holder_bed_w} x ${U.holder_bed_d} mm bed (try holder_cols, holder_pitch or holder_margin)`)
     say(`keycap holder fits the ${U.holder_bed_w} x ${U.holder_bed_d} mm bed with ${r3(bw - a)} x ${r3(bd - b)} mm to spare`)
   }
-  put('cases/keycap_holder.jscad', LIB + holderSource(U, holder))
+  put('cases/keycap_holder.jscad', LIB + holderSource(U, holder, prof, say))
 
   // print files, one per half, true size: the drawing is exactly the holder
   for (const half of ['left', 'right']) {

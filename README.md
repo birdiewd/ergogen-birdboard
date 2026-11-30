@@ -44,7 +44,7 @@ so the post rides on the switch's slider and the skirt can't reach the plate at 
 | `stl/keycap_cs_home_1u.stl` | home row: 4.74 mm in the middle, 3.5 mm near the front and back, the same both ways. Also the 1u thumb keys (print 20) |
 | `stl/keycap_cs_home_1u_homing.stl` | home row with a homing bump, for F and J: a rounded bar 5 mm long standing `cap_cs_homing_bump` (0.6 mm) proud of the face, 2.5 mm from the front edge (print 2) |
 | `stl/keycap_cs_thumb_1_5u.stl` | 1.5u inner thumb key, in the home row's profile (print 2) |
-| `stl/keycap_holder.stl` | holds one half's 24 caps, top up, on the E1's bed |
+| `stl/keycap_holder.stl` | holds one half's 24 caps, faces level, on the E1's bed |
 
 **The profiles:** the side views are in [art/cs_profiles.png](art/cs_profiles.png), with
 [art/cs_profiles_zoom.png](art/cs_profiles_zoom.png), a sharper screenshot of their tops.
@@ -101,7 +101,12 @@ Print the plain STL if you'd rather use the slicer's supports.
 
 They sit in the legend holder. Put each bottom-row cap in the holder turned
 round, tall side to the front, as it sits on the keyboard, so its legend prints the right way
-up.
+up. The holder tips each pocket so its cap's face lies level: the top row's faces lean about 16°
+on the key, so those pockets are tipped that much the other way (and the bottom row's the
+opposite way, being turned round). Every face's middle ends up at the same height above the
+bed, so the printer head sees one level, and a legend is printed true, not stretched down a
+slope. The faces are dished, so a few tenths of a millimetre of curve is what's left. Set
+`holder_tilt: false` for the old upright pockets.
 
 **Fit:** the cross socket's clearance is `cap_stem_tol`. It's 0.2 mm, the best fit from an
 earlier fit test of 0.05 to 0.2 mm. If the stems grip too tightly or too loosely on another
