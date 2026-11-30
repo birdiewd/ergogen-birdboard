@@ -588,7 +588,7 @@ const assembledCaps = (U, P, dx) => {
 // ---------- holder ----------
 // Slots for one half's caps, filled in keyboard order, holder_cols 1u slots to a row (a 1.5u
 // cap takes 1.5 slots). Holder coordinates: mm, origin at its top-left corner, y down.
-const holderLayout = (U, keys) => {
+const holderLayout = (U, keys, half) => {
   const p = U.holder_pitch, rowW = U.holder_cols * p
   const slots = []
   let x = 0, row = 0
@@ -598,7 +598,7 @@ const holderLayout = (U, keys) => {
     slots.push({ ...k, cx: U.holder_margin + x + w / 2, cy: U.holder_margin + row * p + p / 2 })
     x += w
   }
-  return { slots, W: 2 * U.holder_margin + rowW, H: 2 * U.holder_margin + (row + 1) * p }
+  return { half, slots, W: 2 * U.holder_margin + rowW, H: 2 * U.holder_margin + (row + 1) * p }
 }
 
 // How far a Chicago-style cap's face leans from level, for standing it in the holder with the
@@ -617,6 +617,25 @@ const faceTilt = (U, points) => {
   return { tilt: Math.atan(slope) * 180 / Math.PI, z0: mz - slope * my }
 }
 
+// The same for the 1.5u thumb cap across its width: its top is the home profile's height times
+// a curve that sweeps down to its right end (csThumbCurve: t = 0 at the right end, +x, to 1 at
+// the left). A least-squares line through the stretch of it no steeper than cap_cs_print_slope.
+// tilt: the slope's angle in degrees (up toward +x is positive); z0: its height at the middle.
+const faceTiltAcross = (U, cap, curve, avgHeight) => {
+  const limit = Math.tan(U.cap_cs_print_slope * Math.PI / 180), n = 400, pts = []
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, x = (0.5 - t) * cap.w
+    pts.push([x, avgHeight * curve(t)])
+  }
+  const face = pts.filter((p, i) => {
+    const q = pts[Math.max(0, i - 2)], r = pts[Math.min(n, i + 2)]
+    return Math.abs(p[0]) <= cap.w / 2 - U.cap_cs_edge && Math.abs((r[1] - q[1]) / ((r[0] - q[0]) || 1e-9)) <= limit
+  })
+  const m = face.length, mx = face.reduce((a, p) => a + p[0], 0) / m, mz = face.reduce((a, p) => a + p[1], 0) / m
+  const slope = face.reduce((a, p) => a + (p[0] - mx) * (p[1] - mz), 0) / face.reduce((a, p) => a + (p[0] - mx) ** 2, 0)
+  return { tilt: Math.atan(slope) * 180 / Math.PI, z0: mz - slope * mx, from: Math.min(...face.map(p => p[0])) }
+}
+
 // The holder's slots, each pocket tipped so its cap's face lies flat (faceTilt) with the face's
 // middle at the slot's middle, and every face's middle at one height above the bed (the
 // pockets' floors are at different heights to make it so): flat faces for the printer, at the
@@ -624,28 +643,35 @@ const faceTilt = (U, points) => {
 // A cap turned round on its key (the bottom row) sits turned round in its slot, so it tips the
 // other way. The holder's top is flat, high enough for the pocket walls on the tipped floors'
 // high sides.
-const holderSource = (U, layout, prof, say) => {
+const holderSource = (U, layout, prof, say, curve) => {
   const c = U.holder_clear
   const ext = U.cap_stem_ext || 0, sc = U.holder_stem_clear || 0
   const wellR = U.cap_post_d / 2 + sc
   const rad = d => d * Math.PI / 180
-  // each slot: how its cap is tipped, and the face middle's height above the pocket's floor
+  // each slot: how its cap is tipped (rotY across, rotX front to back), and the face middle's
+  // height above the pocket's floor (zFace) and where it lands (xFace, yFace) when it's tipped
+  const homeZ = faceTilt(U, prof.home).z0
   const info = layout.slots.map(sl => {
     const cap = capOf(U, sl.units)
-    const f = U.holder_tilt === false ? { tilt: 0, z0: 0 } : faceTilt(U, sl.cs === 'top' ? prof.top : prof.home)
-    const rot = (sl.turned ? 1 : -1) * f.tilt                      // rotateX that levels the face
-    const half = cap.d / 2 + c
-    return { sl, cap, rot, zFace: f.z0 * Math.cos(rad(rot)), yFace: -f.z0 * Math.sin(rad(rot)), run: half * Math.abs(Math.sin(rad(rot))) }
+    const f = U.holder_tilt === false ? { tilt: 0, z0: homeZ } : faceTilt(U, sl.cs === 'top' ? prof.top : prof.home)
+    const g = U.holder_tilt === false || sl.cs !== 'thumb' ? { tilt: 0 } : faceTiltAcross(U, cap, curve, homeZ)
+    const rx = (sl.turned ? 1 : -1) * f.tilt                       // rotateX that levels the face front to back
+    const ry = (sl.turned ? -1 : 1) * g.tilt                       // rotateY that levels it across (turned round, +x is the other way)
+    const z0 = sl.cs === 'thumb' && g.tilt !== undefined && g.z0 ? g.z0 : f.z0
+    const sa = Math.sin(rad(rx)), ca = Math.cos(rad(rx)), sb = Math.sin(rad(ry)), cb = Math.cos(rad(ry))
+    // the face's middle point (0, 0, z0) turned by rotateY then rotateX
+    const W = cap.w / 2 + c, D = cap.d / 2 + c
+    return { sl, cap, rx, ry, xFace: z0 * sb, yFace: -z0 * cb * sa, zFace: z0 * cb * ca, run: W * Math.abs(sb) * ca + D * Math.abs(sa) }
   })
   // the face's height H above the bed: the least that keeps every floor's low edge holder_floor up
   const flat = U.holder_tilt === false
   const H = flat ? 0 : Math.max(...info.map(i => U.holder_floor + i.run + i.zFace))
-  const place = i => `.rotateX(${r3(i.rot)}).translate([${r3(i.sl.cx)}, ${r3(-i.sl.cy - i.yFace)}, ${r3(flat ? U.holder_floor : H - i.zFace)}])`
+  const place = i => `${i.ry ? `.rotateY(${r3(i.ry)})` : ''}.rotateX(${r3(i.rx)}).translate([${r3(i.sl.cx - i.xFace)}, ${r3(-i.sl.cy - i.yFace)}, ${r3(flat ? U.holder_floor : H - i.zFace)}])`
   // the floor's height at the pocket's middle, and the plate's height: the highest floor edge plus the pocket's depth
   const mid = i => (flat ? U.holder_floor : H - i.zFace)
   const t = Math.max(...info.map(i => mid(i) + i.run + U.holder_pocket))
   const wellDepth = ext + sc
-  if (ext > 0 && Math.min(...info.map(i => mid(i) - wellDepth * Math.cos(rad(i.rot)))) < 0.4) throw new Error(`keycap holder: the stem wells (${r3(wellDepth)} mm deep) leave less than 0.4 mm under them (raise holder_floor)`)
+  if (ext > 0 && Math.min(...info.map(i => mid(i) - wellDepth * Math.cos(rad(i.rx)) * Math.cos(rad(i.ry)))) < 0.4) throw new Error(`keycap holder: the stem wells (${r3(wellDepth)} mm deep) leave less than 0.4 mm under them (raise holder_floor)`)
   const pockets = info.map(i => {
     const o = JSON.stringify(rrect(i.cap.w + 2 * c, i.cap.d + 2 * c, U.cap_r_bottom + c))
     // the pocket: the cap's outline up from its floor (local z = 0) far past the holder's top; and below it
@@ -653,7 +679,7 @@ const holderSource = (U, layout, prof, say) => {
     const well = ext > 0 ? `.union(CSG.cylinder({ start: [0, 0, ${r3(-wellDepth)}], end: [0, 0, 1], radius: ${r3(wellR)}, resolution: 48 }))` : ''
     return `loft(${o}, 0, ${o}, ${r3(t + 12)})${well}${place(i)}`
   })
-  if (!flat && say) say(`keycap holder: faces level, tipped ${[...new Set(info.map(i => r3(i.rot)))].join(', ')} degrees, face middles ${r3(H)} mm above the bed, ${r3(t)} mm thick`)
+  if (!flat && say) say(`keycap holder (${layout.half || '?'}): faces level, tipped front to back ${[...new Set(info.map(i => r3(i.rx)))].join(', ')} and across ${[...new Set(info.map(i => r3(i.ry)))].join(', ')} degrees, face middles ${r3(H)} mm above the bed, ${r3(t)} mm thick`)
   // the top-left corner is cut off, so the holder (and the print file, whose top-left it
   // is) can only go one way round
   return `function main() {
@@ -794,18 +820,22 @@ const build = ({ results, right, U, put, say, dx }) => {
 
   // holder: the same for both halves (each has 23 1u caps and one 1.5u)
   const perHalf = half => keys.filter(k => k.half === half)
-  const holder = holderLayout(U, perHalf('left'))
+  const holder = holderLayout(U, perHalf('left'), 'left')
   // it has to fit on the E1's bed (holder_bed_w x holder_bed_d), either way round
   if (U.holder_bed_w && U.holder_bed_d) {
     const [a, b] = [holder.W, holder.H].sort((p, q) => q - p), [bw, bd] = [U.holder_bed_w, U.holder_bed_d].sort((p, q) => q - p)
     if (a > bw || b > bd) throw new Error(`keycap holder: ${r3(holder.W)} x ${r3(holder.H)} mm doesn't fit on the ${U.holder_bed_w} x ${U.holder_bed_d} mm bed (try holder_cols, holder_pitch or holder_margin)`)
     say(`keycap holder fits the ${U.holder_bed_w} x ${U.holder_bed_d} mm bed with ${r3(bw - a)} x ${r3(bd - b)} mm to spare`)
   }
-  put('cases/keycap_holder.jscad', LIB + holderSource(U, holder, prof, say))
+  // the left half's holder, and the right's: the same but for the 1.5u thumb slot, whose cap is turned round on the
+  // other half, so its pocket tips the other way
+  const thumbCurve = csThumbCurve()
+  put('cases/keycap_holder.jscad', LIB + holderSource(U, holder, prof, say, thumbCurve))
+  put('cases/keycap_holder_right.jscad', LIB + holderSource(U, holderLayout(U, perHalf('right'), 'right'), prof, say, thumbCurve))
 
   // print files, one per half, true size: the drawing is exactly the holder
   for (const half of ['left', 'right']) {
-    const { slots, W, H } = holderLayout(U, perHalf(half))
+    const { slots, W, H } = holderLayout(U, perHalf(half), half)
     // a key whose top is a layer's colour gets the whole top filled with it, under its legends
     const fillOf = (s, top) => {
       const f = Legends.capFill(km.keys[half][s.id], km.style, km.layers)
