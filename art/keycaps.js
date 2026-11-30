@@ -643,7 +643,7 @@ const faceTiltAcross = (U, cap, curve, avgHeight) => {
 // A cap turned round on its key (the bottom row) sits turned round in its slot, so it tips the
 // other way. The holder's top is flat, high enough for the pocket walls on the tipped floors'
 // high sides.
-const holderSource = (U, layout, prof, say, curve) => {
+const holderSource = (U, layout, prof, say, curve, font) => {
   const c = U.holder_clear
   const ext = U.cap_stem_ext || 0, sc = U.holder_stem_clear || 0
   const wellR = U.cap_post_d / 2 + sc
@@ -682,10 +682,30 @@ const holderSource = (U, layout, prof, say, curve) => {
   if (!flat && say) say(`keycap holder (${layout.half || '?'}): faces level, tipped front to back ${[...new Set(info.map(i => r3(i.rx)))].join(', ')} and across ${[...new Set(info.map(i => r3(i.ry)))].join(', ')} degrees, face middles ${r3(H)} mm above the bed, ${r3(t)} mm thick`)
   // the top-left corner is cut off, so the holder (and the print file, whose top-left it
   // is) can only go one way round
+  // the half's name, engraved in the blank bottom-right corner (the last row's free end)
+  let label = ''
+  if (font && U.holder_label_depth > 0) {
+    const text = layout.half === 'right' ? 'RIGHT' : 'LEFT'
+    const o = T.outlines(text, { font, size: U.holder_label_size })
+    const xs = o.polys.flat().map(q => q[0])
+    const ox = layout.W - U.holder_label_inset - Math.max(...xs), oy = U.holder_label_inset
+    const last = layout.slots[layout.slots.length - 1]
+    const free = last.cx + last.units * U.holder_pitch / 2 + U.holder_clear + 3
+    if (ox + Math.min(...xs) < free) throw new Error(`keycap holder: the "${text}" label (${r3(Math.max(...xs) - Math.min(...xs))} mm wide) doesn't fit in the free corner (lower holder_label_size)`)
+    if (layout.H - U.holder_label_inset - U.holder_label_size < layout.slots[layout.slots.length - 1].cy - U.holder_pitch / 2) throw new Error('keycap holder: the label is taller than the last row')
+    const area = pts => pts.reduce((a, q, i) => { const n = pts[(i + 1) % pts.length]; return a + q[0] * n[1] - n[0] * q[1] }, 0) / 2
+    const d = U.holder_label_depth
+    const part = pts => `CAG.fromPoints(${JSON.stringify(pts.map(q => [r3(q[0] + ox), r3(-layout.H + oy + q[1])]))})`
+    // outlines wind one way, holes the other: holes are cut out of the letters' fill
+    const outer = o.polys.filter(q => area(q) < 0), hole = o.polys.filter(q => area(q) > 0)
+    const cag = `[${outer.map(part).join(', ')}].reduce((a, b) => a.union(b))${hole.map(q => `.subtract(${part(q)})`).join('')}`
+    label = `
+  const label = ${cag}.extrude({ offset: [0, 0, ${r3(d + 1)}] }).translate([0, 0, ${r3(t - d)}]);`
+  }
   return `function main() {
   const plate = CSG.cube({ corner1: [0, ${-layout.H}, 0], corner2: [${layout.W}, 0, ${r3(t)}] });
-  const corner = CSG.cube({ center: [0, 0, ${r3(t / 2)}], radius: [5, 5, ${r3(t)}] }).rotateZ(45);
-  return plate.subtract(corner).subtract([
+  const corner = CSG.cube({ center: [0, 0, ${r3(t / 2)}], radius: [5, 5, ${r3(t)}] }).rotateZ(45);${label}
+  return plate.subtract(corner)${label ? '.subtract(label)' : ''}.subtract([
     ${pockets.join(',\n    ')}
   ]);
 }
@@ -830,8 +850,8 @@ const build = ({ results, right, U, put, say, dx }) => {
   // the left half's holder, and the right's: the same but for the 1.5u thumb slot, whose cap is turned round on the
   // other half, so its pocket tips the other way
   const thumbCurve = csThumbCurve()
-  put('cases/keycap_holder.jscad', LIB + holderSource(U, holder, prof, say, thumbCurve))
-  put('cases/keycap_holder_right.jscad', LIB + holderSource(U, holderLayout(U, perHalf('right'), 'right'), prof, say, thumbCurve))
+  put('cases/keycap_holder.jscad', LIB + holderSource(U, holder, prof, say, thumbCurve, km.style.font))
+  put('cases/keycap_holder_right.jscad', LIB + holderSource(U, holderLayout(U, perHalf('right'), 'right'), prof, say, thumbCurve, km.style.font))
 
   // print files, one per half, true size: the drawing is exactly the holder
   for (const half of ['left', 'right']) {

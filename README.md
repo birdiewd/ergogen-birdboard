@@ -44,7 +44,7 @@ so the post rides on the switch's slider and the skirt can't reach the plate at 
 | `stl/keycap_cs_home_1u.stl` | home row: 4.74 mm in the middle, 3.5 mm near the front and back, the same both ways. Also the 1u thumb keys (print 20) |
 | `stl/keycap_cs_home_1u_homing.stl` | home row with a homing bump, for F and J: a rounded bar 5 mm long standing `cap_cs_homing_bump` (0.6 mm) proud of the face, 2.5 mm from the front edge (print 2) |
 | `stl/keycap_cs_thumb_1_5u.stl` | 1.5u inner thumb key, in the home row's profile (print 2) |
-| `stl/keycap_holder.stl`, `stl/keycap_holder_right.stl` | holds the left, or the right, half's 24 caps, faces level, on the E1's bed (the same but for the thumb slot, which tips the other way) |
+| `stl/keycap_holder.stl`, `stl/keycap_holder_right.stl` | holds the left, or the right, half's 24 caps, faces level, on the E1's bed (the same but for the thumb slot, which tips the other way); "LEFT" or "RIGHT" is engraved in the blank bottom-right corner (`holder_label_*`) |
 
 **The profiles:** the side views are in [art/cs_profiles.png](art/cs_profiles.png), with
 [art/cs_profiles_zoom.png](art/cs_profiles_zoom.png), a sharper screenshot of their tops.

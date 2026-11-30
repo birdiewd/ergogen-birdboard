@@ -211,4 +211,37 @@ const run = (text, { font, fallback, size, symScale = 1, stretch = {}, icons = n
   return { d, dSym, width: x, height: size, missing }
 }
 
-module.exports = { open, run, SYMBOL_BLOCKS }
+
+// Outline polygons of `text` (plain characters) in `font`, flattened from the quadratic curves: cap
+// height `size` mm, baseline y = 0, y up. Returns { polys: [[[x, y], ...]], width }.
+const outlines = (text, { font, size, steps = 6 }) => {
+  const F = load(font)
+  const k = size / capHeight(F)
+  let x0 = 0
+  const polys = []
+  for (const ch of [...text]) {
+    const g = F.glyph(ch.codePointAt(0))
+    for (const ct of F.contoursOf(g)) {
+      if (ct.length < 3) continue
+      const i0 = ct.findIndex(q => q.on)
+      const pts = i0 < 0 ? ct : [...ct.slice(i0), ...ct.slice(0, i0)]
+      const start = i0 < 0 ? { x: (ct[0].x + ct[1].x) / 2, y: (ct[0].y + ct[1].y) / 2, on: true } : pts[0]
+      const seq = i0 < 0 ? [...pts, pts[0]] : [...pts.slice(1), pts[0]]
+      const out = [[x0 + start.x * k, start.y * k]]
+      let cur = start, ctrl = null
+      const quad = (a, c, b) => { for (let i = 1; i <= steps; i++) { const t = i / steps, u = 1 - t; out.push([x0 + (u * u * a.x + 2 * u * t * c.x + t * t * b.x) * k, (u * u * a.y + 2 * u * t * c.y + t * t * b.y) * k]) } }
+      for (const q of seq) {
+        if (q.on) { if (ctrl) quad(cur, ctrl, q); else out.push([x0 + q.x * k, q.y * k]); cur = q; ctrl = null }
+        else if (ctrl) { const m = { x: (ctrl.x + q.x) / 2, y: (ctrl.y + q.y) / 2 }; quad(cur, ctrl, m); cur = m; ctrl = q }
+        else ctrl = q
+      }
+      if (ctrl) quad(cur, ctrl, start)
+      out.pop()   // the closing point repeats the first
+      polys.push(out)
+    }
+    x0 += F.advance(g) * k
+  }
+  return { polys, width: x0 }
+}
+
+module.exports = { outlines, open, run, SYMBOL_BLOCKS }

@@ -208,6 +208,9 @@ units:
                           #   out cap_stem_ext below the skirt), this much bigger all round and
                           #   this much deeper than it
   holder_margin: 6    # round the slots
+  holder_label_size: 8     # LEFT / RIGHT engraved in the blank bottom-right corner: letter height
+  holder_label_depth: 0.6  #   how deep it is cut (0 = no label)
+  holder_label_inset: 5    #   and its distance from the holder's right and bottom edges
 points:
   zones:
     matrix:
