@@ -193,4 +193,4 @@ Both halves use the same pin map.
 ## Other commands
 
 - `npm run build`: builds Ergogen and the wiring guides into `output/`.
-- `npm run view`: starts the local viewer at http://localhost:4600. It rebuilds on every edit and shows the outlines and the 3D cases. In the 3D tab, **Assembled** puts the plates on their standoffs, the right half under the left, and a Chicago-style keycap on every key (the bottom row's turned round). The caps sit `cap_seat` (3 mm, an estimate) above the plate.
+- `npm run view`: starts the local viewer at http://localhost:4600. It rebuilds on every edit and shows the outlines and the 3D cases. In the 3D tab, **Assembled** puts the plates on their standoffs, the right half beside the left, and the two keycap holders in front (the left's, then the right's), and a Chicago-style keycap on every key (the bottom row's turned round). The caps sit `cap_seat` (3 mm, an estimate) above the plate.

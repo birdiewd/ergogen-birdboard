@@ -353,10 +353,10 @@ ${g.nets.map(n => `| ${n.net} | ${PINS[n.net]} | ${n.pts.length} | ${n.length.to
 // ---------- assembled view ----------
 // Where each case sits when the keyboard is put together, for the viewer (the STLs stay in
 // their print positions): the plate on the standoffs, and the right half (mirrored about
-// x = 0 by the build) moved to sit directly under the left, HALF_GAP below it (its x mirrored
-// back over the left's span, so it lines up with it).
+// x = 0 by the build) moved across so the two inner edges face each other HALF_GAP apart. The
+// keycap holders go in front of them, the left's, then the right's under it.
 const HALF_GAP = 40
-const assembledShift = ext => ({ dx: ext.low[0] + ext.high[0], dy: -(ext.high[1] - ext.low[1]) - HALF_GAP })
+const assembledShift = ext => ({ dx: 2 * ext.high[0] + HALF_GAP, dy: 0 })
 const placement = (results, U, caps) => {
   const ext = makerjs.measure.modelExtents(results.outlines.case_outer.yaml)
   const { dx, dy } = assembledShift(ext)
@@ -368,7 +368,8 @@ const placement = (results, U, caps) => {
     out[`cases/${name}_right.stl`] = [dx, dy, z[name] || 0]
   }
   // the keycap holder, in front of the keyboard
-  out['cases/keycap_holder.stl'] = [ext.low[0] + 20, ext.low[1] + dy - 15, 0]
+  out['cases/keycap_holder.stl'] = [ext.low[0] + 20, ext.low[1] - 15, 0]
+  out['cases/keycap_holder_right.stl'] = [ext.low[0] + 20, ext.low[1] - 15 - caps.holder.H - 15, 0]
   // the Chicago keycaps on their keys, { instances: [a column-major 4 x 4 transform for each
   // copy] }, and the flat ones left out, { hidden: true } (art/keycaps.js, assembledCaps)
   Object.assign(out, caps.assembled || {})
