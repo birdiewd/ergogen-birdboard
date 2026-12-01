@@ -40,7 +40,7 @@ so the post rides on the switch's slider and the skirt can't reach the plate at 
 
 | File | Part |
 | --- | --- |
-| `stl/keycap_cs_top_1u.stl` | top row: 8.55 mm at its peak, 7.6 mm near the back, 4.3 mm near the front. Turned round, tall side to the front, it's the bottom row's cap too. On the right half three keys take it laid their own way (`CS_RIGHT` in `art/keycaps.js`): the pinky column's bottom key tall side to the back, the ring column's thumb-row key tall side left, the outer column's tall side right |
+| `stl/keycap_cs_top_1u.stl` | top row: 8.55 mm at its peak, 7.6 mm near the back, 4.3 mm near the front. Turned round, tall side to the front, it's the bottom row's cap too (print 24) |
 | `stl/keycap_cs_home_1u.stl` | home row: 4.74 mm in the middle, 3.5 mm near the front and back, the same both ways. Also the 1u thumb keys (print 20) |
 | `stl/keycap_cs_home_1u_homing.stl` | home row with a homing bump, for F and J: a rounded bar 5 mm long standing `cap_cs_homing_bump` (0.6 mm) proud of the face, 2.5 mm from the front edge (print 2) |
 | `stl/keycap_cs_thumb_1_5u.stl` | 1.5u inner thumb key, in the home row's profile (print 2) |
