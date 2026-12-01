@@ -517,11 +517,20 @@ const csPrint = (U, cap) => {
 // F and J (the index fingers' home keys) have the homing bump. The 1.5u cap's swept-down end
 // (its right end, art/cs_thumb_curve.json) goes at the key's lower end: on the left half that's
 // the key's left end, so the cap is turned round there (its profile is the same both ways).
-const csKind = (id, units, half) => ({
-  cap: id.endsWith('_top') || id.endsWith('_bottom') ? 'top' : units === 1.5 ? 'thumb' : 'home',
-  turned: id.endsWith('_bottom') || (units === 1.5 && half === 'left'),
-  homing: id === 'matrix_index_home',
-})
+// The right half's exceptions (`rot`, degrees about z, as it lies on the board, from the high
+// side at the back: 180 high at the front, 90 high on the left, -90 high on the right): these
+// keys take the top row's sloped cap, laid with its high side as given.
+const CS_RIGHT = {
+  matrix_pinky_bottom: { cap: 'top', rot: 0 },
+  mod_ring_thumb: { cap: 'top', rot: 90 },
+  mod_outer_thumb: { cap: 'top', rot: -90 },
+}
+const csKind = (id, units, half) => {
+  const o = half === 'right' && CS_RIGHT[id]
+  const cap = o ? o.cap : id.endsWith('_top') || id.endsWith('_bottom') ? 'top' : units === 1.5 ? 'thumb' : 'home'
+  const rot = o ? o.rot : id.endsWith('_bottom') || (units === 1.5 && half === 'left') ? 180 : 0
+  return { cap, rot, turned: rot === 180, homing: id === 'matrix_index_home' }
+}
 
 // A Chicago-style cap's face seen from above, for the keymap planner (mm, x across, y from the
 // front, -, to the back, +): its outline (the top between the left and right chamfers, as far
@@ -578,7 +587,7 @@ const assembledCaps = (U, P, { dx, dy }) => {
     const K = M4.mul(M4.T(half === 'left' ? p.x : dx - p.x, half === 'left' ? p.y : p.y + dy, seat), M4.R('z', half === 'left' ? p.r : -p.r))
     const kind = csKind(id, units, half)
     const cs = kind.cap === 'top' ? 'keycap_cs_top_1u' : kind.homing ? 'keycap_cs_home_1u_homing' : kind.cap === 'thumb' ? 'keycap_cs_thumb_1_5u' : 'keycap_cs_home_1u'
-    add(cs, M4.mul(K, kind.turned ? M4.R('z', 180) : M4.T(0, 0, 0), csUp(units)))
+    add(cs, M4.mul(K, M4.R('z', kind.rot), csUp(units)))
   }
   const placed = Object.fromEntries(Object.entries(out).map(([f, ms]) => [f, { instances: ms }]))
   for (const f of Object.keys(out)) placed[f.replace(/\.stl$/, '_supported.stl')] = { hidden: true }   // the print-only copies with supports
@@ -655,8 +664,10 @@ const holderSource = (U, layout, prof, say, curve, font) => {
     const cap = capOf(U, sl.units)
     const f = U.holder_tilt === false ? { tilt: 0, z0: homeZ } : faceTilt(U, sl.cs === 'top' ? prof.top : prof.home)
     const g = U.holder_tilt === false || sl.cs !== 'thumb' ? { tilt: 0 } : faceTiltAcross(U, cap, curve, homeZ)
-    const rx = (sl.turned ? 1 : -1) * f.tilt                       // rotateX that levels the face front to back
-    const ry = (sl.turned ? -1 : 1) * g.tilt                       // rotateY that levels it across (turned round, +x is the other way)
+    // a cap laid with its high side to the left or right (rot +-90) tips across instead of front to back
+    const side = sl.cs === 'top' && Math.abs(sl.rot) === 90
+    const rx = side ? 0 : (sl.turned ? 1 : -1) * f.tilt            // rotateX that levels the face front to back
+    const ry = side ? (sl.rot === 90 ? -1 : 1) * f.tilt : (sl.turned ? -1 : 1) * g.tilt                       // rotateY that levels it across (turned round, +x is the other way)
     const z0 = sl.cs === 'thumb' && g.tilt !== undefined && g.z0 ? g.z0 : f.z0
     const sa = Math.sin(rad(rx)), ca = Math.cos(rad(rx)), sb = Math.sin(rad(ry)), cb = Math.cos(rad(ry))
     // the face's middle point (0, 0, z0) turned by rotateY then rotateX
@@ -795,7 +806,7 @@ const build = ({ results, right, U, put, say, dx, shift }) => {
       if (!p) { say(`keymap warning: no key ${id}`); continue }
       const units = Math.round(p.meta.width / U.kx * 4) / 4
       const kind = csKind(id, units, half)
-      keys.push({ half, id, units, x: half === 'left' ? p.x : dx - p.x, y: p.y, r: half === 'left' ? p.r : -p.r, cs: kind.cap, turned: kind.turned, homing: kind.homing })
+      keys.push({ half, id, units, x: half === 'left' ? p.x : dx - p.x, y: p.y, r: half === 'left' ? p.r : -p.r, cs: kind.cap, turned: kind.turned, rot: kind.rot, homing: kind.homing })
     }
     for (const id of Object.keys(P)) if (!ORDER.includes(id)) say(`keymap warning: key ${id} isn't in the keymap order`)
   }

@@ -208,7 +208,8 @@ function draw() {
     if (face) {
       // the Chicago cap's face from above (cap y points back, so up the drawing; a bottom-row
       // cap is turned round): darker where it's too steep to print on, outlined
-      const pts = poly => poly.map(([x, y]) => (k.turned ? [-x, y] : [x, -y]).join(',')).join(' ')
+      const rot = (k.rot !== undefined ? k.rot : k.turned ? 180 : 0) * Math.PI / 180, cr = Math.cos(rot), sr = Math.sin(rot)
+      const pts = poly => poly.map(([x, y]) => [x * cr - y * sr, -(x * sr + y * cr)].map(v => Math.round(v * 1e4) / 1e4).join(',')).join(' ')
       el('polygon', { points: pts(face.outline), fill: shade(topColour, -45) }, g)
       for (const f of face.flat) el('polygon', { points: pts(f), fill: topColour }, g)
       el('polygon', { points: pts(face.outline), fill: 'none', stroke: '#ffffff', 'stroke-opacity': 0.55, 'stroke-width': 0.18 }, g)
