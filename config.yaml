@@ -506,8 +506,8 @@ outlines:
     adjust:
       shift: [link_cx + usb_w / 2 + 5, link_cy]
     size: [10, usb_h + 10]
-  # M2 mounting holes, 2.5 mm outside the keycaps: two on the left edge, one above the ring
-  # key, three along the bottom and one in the breakout's pod.
+  # M2 mounting holes, about 2.5 mm outside the keycaps: three on the left edge, two on the top
+  # edge (in the gaps between columns), and three along the bottom.
   mount_holes:
   - what: circle
     where: matrix_outer_top
@@ -530,30 +530,33 @@ outlines:
     radius: hole_d / 2
     adjust:
       shift: [0.4kx + hole_off, -0.4ky - hole_off]
-  # above the ring column's top key (the top edge is raised there by mount_pad)
+  # along the top edge, above the gap between the outer and pinky columns (it was above the ring
+  # key, 1.5 column pitches to the right, and slid along the sloped edge, which rises 0.224 per mm)
   - what: circle
-    where: matrix_ring_top
+    where: matrix_outer_top
     radius: hole_d / 2
     adjust:
-      shift: [0, 0.5ky + hole_off]
-  # below the middle column's bottom key
+      shift: [0.5 sw_pitch, ky + hole_off - 0.224 * 1.5 sw_pitch]
+  # below the keys, in the gap between the ring and middle columns (it was under the middle key)
   - what: circle
     where: matrix_middle_bottom
     radius: hole_d / 2
     adjust:
-      shift: [0, -0.5ky - hole_off]
-  # below the right-most thumb key: past its lower (down-left facing) end
+      shift: [-0.5 sw_pitch, -0.5ky - hole_off]
+  # below the right-most thumb key: past its lower (down-left facing) end, then 3 mm up the
+  # board (the key sits at 60 degrees, so that is 3 sin 60 along it and 3 cos 60 across it)
   - what: circle
     where: thumbfan_home_thumb
     radius: hole_d / 2
     adjust:
-      shift: [-0.6kx - thumb_hole_off, 0]
-  # beside the MCU pod, by the inner column's top key
+      shift: [-0.6kx - thumb_hole_off + 2.6, 1.5]
+  # above the gap between the index and inner columns, the top edge's sloped there (it was beside
+  # the MCU pod, a column pitch to the right, and slid along the edge, which falls 0.212 per mm)
   - what: circle
     where: matrix_inner_top
     radius: hole_d / 2
     adjust:
-      shift: [0.6kx - thumb_hole_off, 0.6ky - thumb_hole_off]
+      shift: [-0.5 sw_pitch, 0.6ky - thumb_hole_off + 0.212 * sw_pitch]
   # The plate's bump-outs over the two USB openings in the wall (usb_notch_*): from 1 mm inside
   # the pod's top edge (0.53py and 0.52py, as in `pods`) out to the wall's outside face.
   usb_tabs:
