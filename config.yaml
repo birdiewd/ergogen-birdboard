@@ -22,11 +22,11 @@ units:
   thumb_hole_off: 1.5
   # v4.6: handwired, as in the Scotto44. There is no PCB or wiring board: the switches clip
   # into a printed plate, and the diodes and 18 AWG solid copper wire are soldered straight
-  # onto the switch pins underneath (wiring/build.js draws the guide). Two pods stick out of
-  # the top corners of the key area, each holding a module on the case floor with its USB-C
-  # port out of the top wall: the RP2040-Zero (to the computer) left of the outer column's
-  # top key, and the USB-C breakout (the link to the other half) right of the inner column's.
-  # The plate runs on, solid, over both pods.
+  # onto the switch pins underneath (wiring/build.js draws the guide). A pod
+  # sticks out of the key area's top right, holding the RP2040-Zero (to the computer) on the
+  # case floor with its USB-C port out of the top wall, right of the inner column's top key.
+  # (The USB-C breakout, the link to the other half, has no pod at the moment.) The plate
+  # runs on, solid, over the pod.
   # Case (z = 0 is the bottom of the case). Stack:
   #   floor 1.5 | wiring space 5.5 (switch pins, diodes, wires; the modules on the floor)
   #   | switch plate 2.5 (top at 9.5) | wall to 11.
@@ -100,14 +100,10 @@ units:
   # area's top edge, overlapping it by pod_overlap so the outlines merge.
   pod_side: seat_tol + seat_rim + 0.5
   pod_overlap: 8 # was 1, set to 2 to stop the funky dips
-  # MCU pod, left of the outer column's top key (positions from matrix_outer_top)
+  # MCU pod, right of the inner column's top key (positions from matrix_inner_top)
   mcu_pod_w: mcu_w + 2 pod_side
   mcu_pod_h: mcu_h + pod_side
-  mcu_pod_in: 3.9     # the pod moved in toward the keys: until the module's pocket is 0.2 mm
-                      #   from the standoff_r column of the mounting hole beside the top key. The seat's
-                      #   rim runs into the standoff, and the standoff's flare is trimmed clear
-                      #   of the pocket (wiring/build.js), as in the breakout's pod
-  mcu_cx: -0.5px - mount_pad - mcu_pod_w / 2 + mcu_pod_in   # module centre
+  mcu_cx: 0.5px + mcu_pod_w / 2   # module centre (the pod is right of the inner column's top key)
   mcu_cy: 0.5py - mcu_h / 2
   # Breakout pod, right of the inner column's top key (positions from matrix_inner_top),
   # with a mounting hole below the breakout
@@ -372,67 +368,59 @@ outlines:
   # Pods for the two modules, merged into the key area at its top corners.
   pods:
   - what: rectangle
-    where: matrix_outer_top
-    bound: false
-    adjust:
-      shift: [mcu_cx + pod_overlap / 2, 0.53py - mcu_pod_h / 2]
-    size: [mcu_pod_w + pod_overlap, mcu_pod_h]
-    corner: 2
-  - what: rectangle
-    operation: add
     where: matrix_inner_top
     bound: false
     adjust:
-      shift: [link_cx - pod_overlap / 2, 0.52py - link_pod_h / 2]
-    size: [link_pod_w + pod_overlap, link_pod_h]
+      shift: [mcu_cx - pod_overlap / 2, 0.52py - mcu_pod_h / 2]
+    size: [mcu_pod_w + pod_overlap, mcu_pod_h]
     corner: 2
   # Status-light tube: its outside, and the bore for the filament.
   led_tube:
   - what: circle
-    where: matrix_outer_top
+    where: matrix_inner_top
     radius: led_bore / 2 + led_wall
     adjust:
       shift: [mcu_cx + led_x, mcu_cy + led_y]
   led_hole:
   - what: circle
-    where: matrix_outer_top
+    where: matrix_inner_top
     radius: led_bore / 2
     adjust:
       shift: [mcu_cx + led_x, mcu_cy + led_y]
   # BOOT and RESET paperclip holes: guide tubes, holes, and the groove ring round RESET (right).
   btn_tubes:
   - what: circle
-    where: matrix_outer_top
+    where: matrix_inner_top
     radius: btn_hole / 2 + btn_wall
     adjust:
       shift: [mcu_cx - btn_dx, mcu_cy + btn_y]
   - what: circle
     operation: add
-    where: matrix_outer_top
+    where: matrix_inner_top
     radius: btn_hole / 2 + btn_wall
     adjust:
       shift: [mcu_cx + btn_dx, mcu_cy + btn_y]
   btn_holes:
   - what: circle
-    where: matrix_outer_top
+    where: matrix_inner_top
     radius: btn_hole / 2
     adjust:
       shift: [mcu_cx - btn_dx, mcu_cy + btn_y]
   - what: circle
     operation: add
-    where: matrix_outer_top
+    where: matrix_inner_top
     radius: btn_hole / 2
     adjust:
       shift: [mcu_cx + btn_dx, mcu_cy + btn_y]
   reset_ring:
   - what: circle
-    where: matrix_outer_top
+    where: matrix_inner_top
     radius: btn_hole / 2 + ring_gap + ring_w
     adjust:
       shift: [mcu_cx + btn_dx * mirror_sign, mcu_cy + btn_y]
   - what: circle
     operation: subtract
-    where: matrix_outer_top
+    where: matrix_inner_top
     radius: btn_hole / 2 + ring_gap
     adjust:
       shift: [mcu_cx + btn_dx * mirror_sign, mcu_cy + btn_y]
@@ -445,68 +433,41 @@ outlines:
   modules:
   # RP2040-Zero, top edge on the pod's top edge, USB-C facing up
   - what: rectangle
-    where: matrix_outer_top
+    where: matrix_inner_top
     bound: false
     adjust:
       shift: [mcu_cx, mcu_cy]
     size: [mcu_w, mcu_h]
   # its USB-C receptacle, sticking out about 1.8 mm past the top edge
   - what: rectangle
-    where: matrix_outer_top
+    where: matrix_inner_top
     bound: false
     adjust:
       shift: [mcu_cx, mcu_cy + 11.05]
     size: [usb_port_w, 5.3]
   # USB-C breakout, opening facing up
-  - what: rectangle
-    where: matrix_inner_top
-    bound: false
-    adjust:
-      shift: [link_cx, link_cy]
-    size: [usb_h, usb_w]
   # Floor seats for the two modules: a rim round each, open at the top (where its port is).
   module_seats:
   - what: rectangle
-    where: matrix_outer_top
+    where: matrix_inner_top
     bound: false
     adjust:
       shift: [mcu_cx, mcu_cy]
     size: [mcu_w + 2 seat_tol + 2 seat_rim, mcu_h + 2 seat_tol + 2 seat_rim]
   - what: rectangle
     operation: subtract
-    where: matrix_outer_top
+    where: matrix_inner_top
     bound: false
     adjust:
       shift: [mcu_cx, mcu_cy]
     size: [mcu_w + 2 seat_tol, mcu_h + 2 seat_tol]
   - what: rectangle
     operation: subtract
-    where: matrix_outer_top
+    where: matrix_inner_top
     bound: false
     adjust:
       shift: [mcu_cx, mcu_cy + mcu_h / 2 + 5]
     size: [mcu_w + 10, 10]
-  - what: rectangle
-    operation: add
-    where: matrix_inner_top
-    bound: false
-    adjust:
-      shift: [link_cx, link_cy]
-    size: [usb_h + 2 seat_tol + 2 seat_rim, usb_w + 2 seat_tol + 2 seat_rim]
-  - what: rectangle
-    operation: subtract
-    where: matrix_inner_top
-    bound: false
-    adjust:
-      shift: [link_cx, link_cy]
-    size: [usb_h + 2 seat_tol, usb_w + 2 seat_tol]
-  - what: rectangle
-    operation: subtract
-    where: matrix_inner_top
-    bound: false
-    adjust:
-      shift: [link_cx, link_cy + usb_w / 2 + 5]
-    size: [usb_h + 10, 10]
   # M2 mounting holes, 2.5 mm outside the keycaps: two on the left edge, one above the ring
   # key, three along the bottom and one in the breakout's pod.
   mount_holes:
@@ -555,7 +516,7 @@ outlines:
     radius: hole_d / 2
     adjust:
       shift: [0.6kx + thumb_hole_off, 0]
-  # in the breakout's pod, below the breakout
+  # beside the MCU pod, by the inner column's top key
   - what: circle
     where: matrix_inner_top
     radius: hole_d / 2
@@ -565,17 +526,10 @@ outlines:
   # the pod's top edge (0.53py and 0.52py, as in `pods`) out to the wall's outside face.
   usb_tabs:
   - what: rectangle
-    where: matrix_outer_top
-    bound: false
-    adjust:
-      shift: [mcu_cx, 0.53py + (case_off - 1) / 2]
-    size: [usb_tab_w, case_off + 1]
-  - what: rectangle
-    operation: add
     where: matrix_inner_top
     bound: false
     adjust:
-      shift: [link_cx, 0.52py + (case_off - 1) / 2]
+      shift: [mcu_cx, 0.52py + (case_off - 1) / 2]
     size: [usb_tab_w, case_off + 1]
   # Top layer of the switch plate: the key area and the pods, with a switch cutout per key
   # and the mounting holes.
@@ -611,17 +565,10 @@ outlines:
   # of the wall, so the floor inside the case stays whole.
   usb_notch_mcu:
   - what: rectangle
-    where: matrix_outer_top
-    bound: false
-    adjust:
-      shift: [mcu_cx, 0.5py + case_clear + 7]
-    size: [usb_notch_w, 14]
-  usb_notch_link:
-  - what: rectangle
     where: matrix_inner_top
     bound: false
     adjust:
-      shift: [link_cx, 0.5py + case_clear + 7]
+      shift: [mcu_cx, 0.5py + case_clear + 7]
     size: [usb_notch_w, 14]
 cases:
   # 3D-printable switch plate (z = 0 is its underside), screwed onto the case standoffs.
@@ -690,9 +637,4 @@ cases:
       name: usb_notch_mcu
       extrude: case_h
       shift: [0, 0, usb_z_mcu - usb_notch_down]
-      operation: subtract
-    - what: outline
-      name: usb_notch_link
-      extrude: case_h
-      shift: [0, 0, usb_z_link - usb_notch_down]
       operation: subtract

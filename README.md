@@ -4,9 +4,9 @@ A split keyboard designed with [Ergogen](https://ergogen.xyz). The keycap legend
 It's handwired, like the [Scotto44](https://scottokeebs.com/blogs/keyboards/scotto44): there is no PCB. The Gateron
 low-profile switches clip into a 3D-printed plate that covers just the keys. The 1N4148 diodes
 and the 18 AWG solid copper rows and columns are soldered straight onto the switch pins. Each
-half has two pods at the top of its case. The RP2040-Zero sits in the outer one, and its USB-C
-port is the connection to the computer. A USB-C breakout sits in the inner one, as the link to
-the other half. Both ports come out of the top wall, and the plate covers both pods.
+half has a pod at the top right of its case, by the inner column. The RP2040-Zero sits in it, and
+its USB-C port, out of the top wall, is the connection to the computer. (The USB-C breakout that links
+the halves has no pod for now; it is moving to the thumb cluster's end.) The plate covers the pod.
 
 ## Setup
 
