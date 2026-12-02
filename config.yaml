@@ -507,20 +507,15 @@ outlines:
     adjust:
       shift: [-5, 0]
     size: [10, usb_h + 10]
-  # M2 mounting holes, about 2.5 mm outside the keycaps: three on the left edge, two on the top
+  # M2 mounting holes, about 2.5 mm outside the keycaps: two on the left edge, two on the top
   # edge (in the gaps between columns), and three along the bottom.
   mount_holes:
-  - what: circle
-    where: matrix_outer_top
-    radius: hole_d / 2
-    adjust:
-      shift: [-0.4kx - hole_off, 0.4ky + hole_off]
   - what: circle
     where: mod_outer_thumb
     radius: hole_d / 2
     adjust:
       shift: [-0.4kx - hole_off, -0.4ky - hole_off]
-  # on the left edge, halfway between the two above (beside the outer column's bottom key)
+  # on the left edge, beside the outer column's bottom key
   - what: circle
     where: matrix_outer_bottom
     radius: hole_d / 2
