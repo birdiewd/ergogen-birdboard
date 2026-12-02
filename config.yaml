@@ -110,7 +110,8 @@ units:
   # upper corner. The module is centred on the edge's middle with its port end at the edge, its
   # port facing straight out through the wall (a perpendicular to the edge; Ergogen's orient turns
   # a point's local y at its target, here the edge's far end, so local x is the inward normal).
-  # There is no pod or bump-out, just an opening in the wall. See the `modules` outline.
+  # There is no pod, just an opening in the wall (with a small plate tab filling it, as the MCU's has).
+  # See the `modules` outline.
   # USB-C port centre heights: each receptacle (~3.2 tall) sits on its board on the floor.
   usb_z_mcu: case_floor + mcu_t + 1.6
   usb_z_link: case_floor + link_pcb_t + 1.6
@@ -566,6 +567,13 @@ outlines:
     adjust:
       shift: [mcu_cx, 0.52py + (case_off - 1) / 2]
     size: [usb_tab_w, case_off + 1]
+  - what: rectangle
+    operation: add
+    where: *usbwall
+    bound: false
+    adjust:
+      shift: [-(case_off - 1) / 2, 0]
+    size: [case_off + 1, usb_tab_w]
   # Top layer of the switch plate: the key area and the pods, with a switch cutout per key
   # and the mounting holes.
   plate:

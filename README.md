@@ -7,7 +7,7 @@ and the 18 AWG solid copper rows and columns are soldered straight onto the swit
 half has a pod at the top right of its case, by the inner column. The RP2040-Zero sits in it, and
 its USB-C port, out of the top wall, is the connection to the computer. A USB-C breakout, the link to the
 other half, sits under the right-most thumb key, its port out through the wall at the board's edge
-there (an opening in the wall, no pod). The plate covers the pod.
+there (an opening in the wall, with a plate tab over it as the MCU's has, no pod). The plate covers the pod.
 
 ## Setup
 
