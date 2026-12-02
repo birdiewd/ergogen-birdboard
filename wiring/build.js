@@ -1,8 +1,8 @@
 // Builds the v4.6 keyboard: runs Ergogen on config.yaml + footprints/, writes everything it
 // makes, builds the right half's cases from a mirrored run, and draws the handwiring guide.
 // The RP2040-Zero (USB to the computer) sits in a pod off the inner column's top key, its port
-// out of the top wall. The USB-C breakout (the link between the halves) sits in a pod past the
-// upper end of the right-most thumb key, its port out of the wall there.
+// out of the top wall. The USB-C breakout (the link between the halves) sits under the right-most
+// thumb key, its port out through the wall at the board's edge there (no pod, just an opening).
 //   output/outlines, output/cases       everything Ergogen makes (left half)
 //   output/cases/*_right.jscad          the same cases from a mirrored run (right half)
 //   output/wiring/wiring_<half>.svg     wiring guide, seen from below (as you wire it)
@@ -255,7 +255,7 @@ const layout = (L, mirror) => {
     outline: L.outline.map(fx),
     holes: L.mountHoles.map(fx),
     mcu: G.rectPoly(0, 0, L.U.mcu_w, L.U.mcu_h, p => G.add(M, p)),
-    link: Lk && G.rectPoly(0, 0, L.U.usb_w, L.U.usb_h, p => { const a = L.U.link_rot * Math.PI / 180, x = L.U.link_cx + p[0], y = L.U.link_cy + p[1]; return fx(L.K('thumbfan_home_thumb', x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a))) }),   // the breakout lies along the thumb key, port outwards
+    link: Lk && L.linkPoly.map(fx),   // the breakout, under the thumb key, port out through the wall
   }
 }
 
@@ -309,7 +309,7 @@ const ASSEMBLY = half => `1. Print \`stl/switchplate${half === 'right' ? '_right
 2. Fit a 1N4148 on every switch: the anode leg (the end without the band) bent over to the switch pin nearer the middle of the key and soldered there, the body standing beside the switch, and the cathode leg pointing along the row. The band faces the row wire.
 3. Rows: lay a bare 18 AWG wire along each row over the cathode legs (red on the guide) and solder each leg to it. Trim the legs.
 4. Columns: cut each column wire to length, slide heat shrink over every stretch between two switches (the yellow marks show where it passes over a row), strip it at each column pin and solder it to the pins (blue).
-5. Put the RP2040-Zero in its seat in the pod by the inner column and the USB-C breakout in its seat in the pod past the thumb key's upper end, both component side up with their ports at the wall, on double-sided tape.
+5. Put the RP2040-Zero in its seat in the pod by the inner column and the USB-C breakout in its seat under the right-most thumb key, both component side up with their ports at the wall, on double-sided tape.
 6. Wire each row and column from its end (labelled on the guide) to its MCU pin, going by the pin labels printed on the module, and 5V to the breakout's V, GND to G and GP8 to D+ (these three run across the half, from pod to pod). Keep every wire low, under the plate's standoff height.
 7. Check every key (press it) for continuity from its column's MCU pin to its row's MCU pin, and the rows and columns for shorts to each other.
 8. Press a piece of clear 1.75 mm filament, about 4.5 mm long, into the tube under the plate over the RP2040-Zero's LED, from the top, and cut or sand it flush with the plate. It is the status-light pipe.
@@ -425,10 +425,23 @@ const build = async ({ echo = false } = {}) => {
     makerjs.model.walk(results.outlines.mount_holes.yaml, { onPath: w => { if (w.pathContext.type === 'circle') mountHoles.push(makerjs.point.add(w.pathContext.origin, w.offset)) } })
     const chains = makerjs.model.findChains(results.outlines._inside.yaml)
     const outline = makerjs.chain.toKeyPoints(chains.sort((a, b) => b.pathLength - a.pathLength)[0], 0.5)
+    // the breakout's outline, from Ergogen's `modules` (the chain nearest the right-most thumb key)
+    let linkMod = null
+    if (results.outlines.usb_notch_link) {
+      const t = P.thumbfan_home_thumb
+      const polys = makerjs.model.findChains(results.outlines.modules.yaml).map(c => makerjs.chain.toKeyPoints(c, 0.5))
+      const cen = p => [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length]
+      const best = polys.map(p => ({ poly: p, c: cen(p) })).sort((a, b) => G.dist(a.c, [t.x, t.y]) - G.dist(b.c, [t.x, t.y]))[0]
+      linkMod = best
+      const inside = best.poly.filter(q => G.pointPoly(q, outline).inside).length
+      const edge = Math.min(...best.poly.map(q => G.pointPoly(q, outline).d))
+      say(`USB breakout: centre (${best.c[0].toFixed(1)}, ${best.c[1].toFixed(1)}), ${best.c ? G.dist(best.c, [t.x, t.y]).toFixed(1) : '?'} mm from the thumb key's centre; ${inside} of ${best.poly.length} corners inside the board outline, nearest ${edge.toFixed(2)} mm from the edge`)
+      if (inside < best.poly.length) say('USB breakout warning: part of the module is outside the board outline (check its orientation in the viewer)')
+    }
     const L = {
       P, U, K, keyNames: Object.keys(P), mountHoles, outline,
       M: at([{ ref: 'matrix_inner_top', shift: ['mcu_cx', 'mcu_cy'] }]),
-      L: results.outlines.usb_notch_link ? (() => { const a = U.link_rot * Math.PI / 180; return K('thumbfan_home_thumb', U.link_cx * Math.cos(a) - U.link_cy * Math.sin(a), U.link_cx * Math.sin(a) + U.link_cy * Math.cos(a)) })() : null,
+      L: linkMod ? linkMod.c : null, linkPoly: linkMod ? linkMod.poly : null,
     }
     for (const [half, mirror] of [['left', false], ['right', true]]) {
       const g = layout(L, mirror)

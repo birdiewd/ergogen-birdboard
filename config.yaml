@@ -105,16 +105,11 @@ units:
   mcu_pod_h: mcu_h + pod_side
   mcu_cx: 0.5px + mcu_pod_w / 2   # module centre (the pod is right of the inner column's top key)
   mcu_cy: 0.5py - mcu_h / 2
-  # Breakout pod, past the upper end of the right-most thumb key (thumbfan_home_thumb; its local
-  # x runs along its length, so these are measured from the key's centre, in a frame turned link_rot from the key's): the
-  # module's near end is pod_side past the key area's end (0.5px), its port faces away from the key
-  link_rot: -20                                       # the breakout turned this much from the key's axis (the key is
-                                                      #   at 75 degrees, so the breakout lies at 55 on the board)
-  link_pod_w: usb_h + 2 pod_side                      # across the module
-  link_cx: 0.5px + pod_side + usb_w / 2               # module centre, along the key
-  link_cy: 0
-  link_end: link_cx + usb_w / 2                       # the module's port end
-  link_pod_len: link_end + 0.02py + pod_overlap - 0.5px   # the pod, from pod_overlap short of the key area's end
+  # The USB-C breakout (the link to the other half) sits under the right-most thumb key, at the
+  # board's edge there: the edge from the inner column's bottom-right corner to the thumb key's
+  # upper corner. Its port faces out through that wall (it points from the edge's middle at the
+  # thumb key's centre, inward, so the module's local x runs inward and its port end is at the
+  # edge); there is no pod or bump-out, just an opening in the wall. See the `modules` outline.
   # USB-C port centre heights: each receptacle (~3.2 tall) sits on its board on the floor.
   usb_z_mcu: case_floor + mcu_t + 1.6
   usb_z_link: case_floor + link_pcb_t + 1.6
@@ -378,14 +373,6 @@ outlines:
       shift: [mcu_cx - pod_overlap / 2, 0.52py - mcu_pod_h / 2]
     size: [mcu_pod_w + pod_overlap, mcu_pod_h]
     corner: 2
-  - what: rectangle
-    operation: add
-    where: { ref: thumbfan_home_thumb, rotate: link_rot }
-    bound: false
-    adjust:
-      shift: [link_end + 0.02py - link_pod_len / 2, link_cy]
-    size: [link_pod_len, link_pod_w]
-    corner: 2
   # Status-light tube: its outside, and the bore for the filament.
   led_tube:
   - what: circle
@@ -460,10 +447,18 @@ outlines:
   # USB-C breakout, opening facing up
   # USB-C breakout, opening away from the thumb key
   - what: rectangle
-    where: { ref: thumbfan_home_thumb, rotate: link_rot }
+    where: &usbwall
+      ref:
+        aggregate:
+          parts:
+            - ref: matrix_inner_bottom
+              shift: [0.55px, -.2py]
+            - ref: thumbfan_home_thumb
+              shift: [0.6px + mount_pad, -0.5py]
+      orient: thumbfan_home_thumb
     bound: false
     adjust:
-      shift: [link_cx, link_cy]
+      shift: [usb_w / 2, 0]
     size: [usb_w, usb_h]
   # Floor seats for the two modules: a rim round each, open at the top (where its port is).
   module_seats:
@@ -489,24 +484,24 @@ outlines:
     size: [mcu_w + 10, 10]
   - what: rectangle
     operation: add
-    where: { ref: thumbfan_home_thumb, rotate: link_rot }
+    where: *usbwall
     bound: false
     adjust:
-      shift: [link_cx, link_cy]
+      shift: [usb_w / 2, 0]
     size: [usb_w + 2 seat_tol + 2 seat_rim, usb_h + 2 seat_tol + 2 seat_rim]
   - what: rectangle
     operation: subtract
-    where: { ref: thumbfan_home_thumb, rotate: link_rot }
+    where: *usbwall
     bound: false
     adjust:
-      shift: [link_cx, link_cy]
+      shift: [usb_w / 2, 0]
     size: [usb_w + 2 seat_tol, usb_h + 2 seat_tol]
   - what: rectangle
     operation: subtract
-    where: { ref: thumbfan_home_thumb, rotate: link_rot }
+    where: *usbwall
     bound: false
     adjust:
-      shift: [link_cx + usb_w / 2 + 5, link_cy]
+      shift: [-5, 0]
     size: [10, usb_h + 10]
   # M2 mounting holes, about 2.5 mm outside the keycaps: three on the left edge, two on the top
   # edge (in the gaps between columns), and three along the bottom.
@@ -568,13 +563,6 @@ outlines:
     adjust:
       shift: [mcu_cx, 0.52py + (case_off - 1) / 2]
     size: [usb_tab_w, case_off + 1]
-  - what: rectangle
-    operation: add
-    where: { ref: thumbfan_home_thumb, rotate: link_rot }
-    bound: false
-    adjust:
-      shift: [link_end + 0.02py + (case_off - 1) / 2, link_cy]
-    size: [case_off + 1, usb_tab_w]
   # Top layer of the switch plate: the key area and the pods, with a switch cutout per key
   # and the mounting holes.
   plate:
@@ -616,10 +604,10 @@ outlines:
     size: [usb_notch_w, 14]
   usb_notch_link:
   - what: rectangle
-    where: { ref: thumbfan_home_thumb, rotate: link_rot }
+    where: *usbwall
     bound: false
     adjust:
-      shift: [link_end + case_clear + 7, link_cy]
+      shift: [-case_clear - 7, 0]
     size: [14, usb_notch_w]
 cases:
   # 3D-printable switch plate (z = 0 is its underside), screwed onto the case standoffs.
