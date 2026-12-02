@@ -117,6 +117,45 @@ const lipSource = (inner, notches, U) => {
     (cut.length ? `.subtract([${cut.join(', ')}])` : '')
 }
 
+// Grip treads: for each patch centre (`marks`, near the wall), the vertical grooves cut into the
+// wall's outside face. Each groove is placed along the patch, snapped to the nearest part of
+// `outline` (the case's outer outline), and cut as a box tread_w wide along the wall, from
+// tread_d inside the face to 1 mm outside it. Returns JSCAD expressions (already mirrored by `fx`).
+const treadCuts = (marks, outline, U, fx, say) => {
+  const n = outline.length
+  const near = p => {
+    let best = null
+    for (let i = 0; i < n; i++) {
+      const a = outline[i], b = outline[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2))
+      const q = [a[0] + t * dx, a[1] + t * dy], d = Math.hypot(p[0] - q[0], p[1] - q[1])
+      if (!best || d < best.d) best = { d, q, u: [dx / Math.sqrt(l2), dy / Math.sqrt(l2)] }
+    }
+    return best
+  }
+  // the polygon's winding sets which side is outside
+  let area = 0
+  for (let i = 0; i < n; i++) { const a = outline[i], b = outline[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1] }
+  const sgn = area > 0 ? 1 : -1                  // counter-clockwise: outward = (uy, -ux)
+  const z0 = U.case_chamfer + U.tread_end, z1 = U.case_h - U.tread_end
+  const out = []
+  for (const m of marks) {
+    const c = near(m), cnt = Math.floor(U.tread_len / U.tread_pitch)
+    let made = 0
+    for (let k = 0; k < cnt; k++) {
+      const s = (k - (cnt - 1) / 2) * U.tread_pitch
+      const p = near([c.q[0] + c.u[0] * s, c.q[1] + c.u[1] * s])
+      if (p.d > U.tread_pitch + 0.5) continue
+      const o = [sgn * p.u[1], -sgn * p.u[0]], hw = U.tread_w / 2
+      const at = (t, v) => fx([p.q[0] + p.u[0] * t + o[0] * v, p.q[1] + p.u[1] * t + o[1] * v])
+      out.push(`${Inlay.polyExpr([at(-hw, -U.tread_d), at(hw, -U.tread_d), at(hw, 1), at(-hw, 1)])}.extrude({ offset: [0, 0, ${Math.round((z1 - z0) * 1e3) / 1e3}] }).translate([0, 0, ${Math.round(z0 * 1e3) / 1e3}])`)
+      made++
+    }
+    say(`treads: patch at (${c.q[0].toFixed(1)}, ${c.q[1].toFixed(1)}), ${made} grooves`)
+  }
+  return out
+}
+
 // How close the lip's inner edge comes to the switches hanging under the plate (each switch's
 // 14 mm body, square round its key), on the left half (the right is its mirror image)
 const lipCheck = (L, g, inner, U, say) => {
@@ -131,7 +170,7 @@ const lipCheck = (L, g, inner, U, say) => {
   say(`lip: ${U.lip_w} mm wide; its inner edge comes ${inside ? 'INTO a switch body' : `${worst.d.toFixed(2)} mm from a switch body`} (${worst.key})`)
 }
 
-const withInserts = (src, holes, pockets, U, lip = null) => {
+const withInserts = (src, holes, pockets, U, lip = null, treads = []) => {
   const f = v => Math.round(v * 1e4) / 1e4
   const top = U.plate_z + 0.01, bottom = U.case_floor
   const trim = pockets.map(p => `${Inlay.polyExpr(p)}.extrude({ offset: [0, 0, ${f(U.plate_z + 1)}] })`)
@@ -141,10 +180,10 @@ const withInserts = (src, holes, pockets, U, lip = null) => {
   if (lip) posts.push(lip)
   const taper = Math.min((U.insert_r - U.insert_r_min) / Math.tan(U.insert_taper * Math.PI / 180), top - bottom)
   const rEnd = U.insert_r - taper * Math.tan(U.insert_taper * Math.PI / 180)
-  const cuts = holes.flatMap(([x, y]) => [
+  const cuts = [...treads, ...holes.flatMap(([x, y]) => [
     `CSG.cylinder({ start: [${f(x)}, ${f(y)}, ${f(top - taper)}], end: [${f(x)}, ${f(y)}, ${f(top)}], radiusStart: ${f(rEnd)}, radiusEnd: ${f(U.insert_r)}, resolution: 48 })`,
     ...(top - taper > bottom ? [`CSG.cylinder({ start: [${f(x)}, ${f(y)}, ${f(bottom)}], end: [${f(x)}, ${f(y)}, ${f(top - taper + 0.01)}], radius: ${f(rEnd)}, resolution: 48 })`] : []),
-  ])
+  ])]
   // (cut before the bottom is rebuilt, which leaves main() in the form caseWith expects)
   const m = src.match(/function main\(\)\s*\{\s*return (\w+)\(\);\s*\}/)
   if (!m) throw new Error('no main() in the case source')
@@ -492,10 +531,13 @@ const build = async ({ echo = false } = {}) => {
     const notches = ['usb_notch_mcu', 'usb_notch_link'].filter(n => results.outlines[n]).flatMap(n => makerjs.model.findChains(results.outlines[n].yaml).map(c => makerjs.chain.toKeyPoints(c, 0.5)))
     lipCheck(L, layout(L, false), caseInner, U, say)
     const fxc = mirror => p => (mirror ? [-p[0], p[1]] : p)
+    const treadMarks = []
+    if (results.outlines._tread_marks) makerjs.model.walk(results.outlines._tread_marks.yaml, { onPath: w => { if (w.pathContext.type === 'circle') treadMarks.push(makerjs.point.add(w.pathContext.origin, w.offset)) } })
     for (const [suffix, mirror, base] of [['', false, results.cases.keyboard_case.jscad], ['_right', true, right.cases.keyboard_case.jscad || right.cases.keyboard_case]]) {
+      const treads = treadCuts(treadMarks, caseOutline, U, fxc(mirror), m => say(`${suffix ? 'right' : 'left'} ${m}`))
       // no art on the case: the inlay only rebuilds its chamfered bottom
       const inlay = Inlay.build({ art: [], holes: [], depth: 0, outline: caseOutline, mirror, edge: U.case_chamfer })
-      put(`cases/keyboard_case${suffix}.jscad`, inlay.caseWith(Inlay.with2d(withInserts(base, mountHoles.map(fxc(mirror)), pockets.map(p => p.map(fxc(mirror))), U, lipSource(caseInner.map(fxc(mirror)), notches.map(n => n.map(fxc(mirror))), U)), 'case_outer'), slicesAt(mirror), { cut: false }))
+      put(`cases/keyboard_case${suffix}.jscad`, inlay.caseWith(Inlay.with2d(withInserts(base, mountHoles.map(fxc(mirror)), pockets.map(p => p.map(fxc(mirror))), U, lipSource(caseInner.map(fxc(mirror)), notches.map(n => n.map(fxc(mirror))), U), treads), 'case_outer'), slicesAt(mirror), { cut: false }))
     }
     // keycaps, the keymap planner's layout, the legend holder and the UV print files
     const ext = makerjs.measure.modelExtents(results.outlines.case_outer.yaml)
