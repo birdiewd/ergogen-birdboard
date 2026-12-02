@@ -255,7 +255,7 @@ const layout = (L, mirror) => {
     outline: L.outline.map(fx),
     holes: L.mountHoles.map(fx),
     mcu: G.rectPoly(0, 0, L.U.mcu_w, L.U.mcu_h, p => G.add(M, p)),
-    link: Lk && G.rectPoly(0, 0, L.U.usb_w, L.U.usb_h, p => fx(L.K('thumbfan_home_thumb', L.U.link_cx + p[0], L.U.link_cy + p[1]))),   // the breakout lies along the thumb key, port outwards
+    link: Lk && G.rectPoly(0, 0, L.U.usb_w, L.U.usb_h, p => { const a = L.U.link_rot * Math.PI / 180, x = L.U.link_cx + p[0], y = L.U.link_cy + p[1]; return fx(L.K('thumbfan_home_thumb', x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a))) }),   // the breakout lies along the thumb key, port outwards
   }
 }
 
@@ -405,7 +405,7 @@ const build = async ({ echo = false } = {}) => {
     const L = {
       P, U, K, keyNames: Object.keys(P), mountHoles, outline,
       M: at([{ ref: 'matrix_inner_top', shift: ['mcu_cx', 'mcu_cy'] }]),
-      L: results.outlines.usb_notch_link ? at([{ ref: 'thumbfan_home_thumb', shift: ['link_cx', 'link_cy'] }]) : null,
+      L: results.outlines.usb_notch_link ? (() => { const a = U.link_rot * Math.PI / 180; return K('thumbfan_home_thumb', U.link_cx * Math.cos(a) - U.link_cy * Math.sin(a), U.link_cx * Math.sin(a) + U.link_cy * Math.cos(a)) })() : null,
     }
     for (const [half, mirror] of [['left', false], ['right', true]]) {
       const g = layout(L, mirror)
@@ -420,8 +420,9 @@ const build = async ({ echo = false } = {}) => {
     // outline it came from), and the case then comes out solid: stop the build if it does.
     for (const [half, r] of [['left', results], ['right', right]]) {
       // (Ergogen's results hold each outline's model in .yaml; mirroredRun's are the models)
-      const loops = name => makerjs.model.findChains(r.outlines[name].yaml || r.outlines[name])
+      const loops = name => makerjs.model.findChains(r.outlines[name].yaml || r.outlines[name]) || []
       const inside = loops('_inside'), inner = loops('_case_inner')
+      if (!inner.length) throw new Error(`case (${half}): Ergogen could not offset the inside outline by case_clear (the case's inner outline came out empty); a pod probably leaves a sliver or a hairline gap against the key area. _inside is ${inside.map(c => c.pathLength.toFixed(1)).join(' + ')} mm round`)
       const d = inner.length === 1 && inside.length === 1 ? inner[0].pathLength - inside[0].pathLength : NaN
       if (!(d >= 0 && d < 2 * Math.PI * U.case_clear + 0.5)) throw new Error(`case (${half}): _case_inner is ${inner.map(c => c.pathLength.toFixed(1)).join(' + ')} mm round against _inside's ${inside.map(c => c.pathLength.toFixed(1)).join(' + ')} mm: the case_clear offset went wrong and the case would be solid; nudge case_clear`)
     }

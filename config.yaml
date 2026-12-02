@@ -106,9 +106,11 @@ units:
   mcu_cx: 0.5px + mcu_pod_w / 2   # module centre (the pod is right of the inner column's top key)
   mcu_cy: 0.5py - mcu_h / 2
   # Breakout pod, past the upper end of the right-most thumb key (thumbfan_home_thumb; its local
-  # x runs along its length, so these are measured along the key, in its own frame): the
+  # x runs along its length, so these are measured from the key's centre, in a frame turned link_rot from the key's): the
   # module's near end is pod_side past the key area's end (0.5px), its port faces away from the key
-  link_pod_w: usb_h + 2 pod_side                      # across the key
+  link_rot: -20                                       # the breakout turned this much from the key's axis (the key is
+                                                      #   at 75 degrees, so the breakout lies at 55 on the board)
+  link_pod_w: usb_h + 2 pod_side                      # across the module
   link_cx: 0.5px + pod_side + usb_w / 2               # module centre, along the key
   link_cy: 0
   link_end: link_cx + usb_w / 2                       # the module's port end
@@ -378,7 +380,7 @@ outlines:
     corner: 2
   - what: rectangle
     operation: add
-    where: thumbfan_home_thumb
+    where: { ref: thumbfan_home_thumb, rotate: link_rot }
     bound: false
     adjust:
       shift: [link_end + 0.02py - link_pod_len / 2, link_cy]
@@ -458,7 +460,7 @@ outlines:
   # USB-C breakout, opening facing up
   # USB-C breakout, opening away from the thumb key
   - what: rectangle
-    where: thumbfan_home_thumb
+    where: { ref: thumbfan_home_thumb, rotate: link_rot }
     bound: false
     adjust:
       shift: [link_cx, link_cy]
@@ -487,21 +489,21 @@ outlines:
     size: [mcu_w + 10, 10]
   - what: rectangle
     operation: add
-    where: thumbfan_home_thumb
+    where: { ref: thumbfan_home_thumb, rotate: link_rot }
     bound: false
     adjust:
       shift: [link_cx, link_cy]
     size: [usb_w + 2 seat_tol + 2 seat_rim, usb_h + 2 seat_tol + 2 seat_rim]
   - what: rectangle
     operation: subtract
-    where: thumbfan_home_thumb
+    where: { ref: thumbfan_home_thumb, rotate: link_rot }
     bound: false
     adjust:
       shift: [link_cx, link_cy]
     size: [usb_w + 2 seat_tol, usb_h + 2 seat_tol]
   - what: rectangle
     operation: subtract
-    where: thumbfan_home_thumb
+    where: { ref: thumbfan_home_thumb, rotate: link_rot }
     bound: false
     adjust:
       shift: [link_cx + usb_w / 2 + 5, link_cy]
@@ -568,7 +570,7 @@ outlines:
     size: [usb_tab_w, case_off + 1]
   - what: rectangle
     operation: add
-    where: thumbfan_home_thumb
+    where: { ref: thumbfan_home_thumb, rotate: link_rot }
     bound: false
     adjust:
       shift: [link_end + 0.02py + (case_off - 1) / 2, link_cy]
@@ -614,7 +616,7 @@ outlines:
     size: [usb_notch_w, 14]
   usb_notch_link:
   - what: rectangle
-    where: thumbfan_home_thumb
+    where: { ref: thumbfan_home_thumb, rotate: link_rot }
     bound: false
     adjust:
       shift: [link_end + case_clear + 7, link_cy]
