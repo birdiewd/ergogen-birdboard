@@ -544,13 +544,14 @@ outlines:
     radius: hole_d / 2
     adjust:
       shift: [-0.5 sw_pitch, -0.5ky - hole_off]
-  # below the right-most thumb key: past its lower (down-left facing) end, then 3 mm up the
-  # board (the key sits at 60 degrees, so that is 3 sin 60 along it and 3 cos 60 across it)
+  # at the board's corner where the inner column meets the thumb cluster: 10 mm right of the inner
+  # column's bottom key's centre (2 mm in from the edge) and 8 mm below it (it was below the
+  # right-most thumb key)
   - what: circle
-    where: thumbfan_home_thumb
+    where: matrix_inner_bottom
     radius: hole_d / 2
     adjust:
-      shift: [-0.6kx - thumb_hole_off + 2.6, 1.5]
+      shift: [10, -8]
   # above the gap between the index and inner columns, the top edge's sloped there (it was beside
   # the MCU pod, a column pitch to the right, and slid along the edge, which falls 0.212 per mm)
   - what: circle
