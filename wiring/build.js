@@ -385,6 +385,29 @@ const build = async ({ echo = false } = {}) => {
     injectFootprints()
     text = fs.readFileSync(path.join(ROOT, 'config.yaml'), 'utf8')
     results = await ergogen.process(text, { debug: true }, s => say(s))
+    // Ergogen's offset of the inside outline (the wall's inner edge, case_clear out) is touchy: a
+    // pod that leaves a hairline gap or sliver against the key area makes it come out empty. When
+    // it does, try nearby settings (a little more case_clear, then the breakout turned a different
+    // amount) and use the first that works, saying which.
+    const offsetOk = r => { const c = makerjs.model.findChains(r.outlines._case_inner.yaml) || []; return c.length === 1 }
+    if (!offsetOk(results)) {
+      say('case: the wall offset failed on config.yaml as it stands, trying nearby settings')
+      const rot = /^(\s*link_rot:\s*)(-?[\d.]+)/m
+      let found = null
+      for (const lr of [null, -30, -10, -40, -5, -25, -15]) for (const cc of [0.06, 0.07, 0.08, 0.1, 0.12, 0.15, 0.2, 0.3]) {
+        if (lr === null && cc === 0.06) continue
+        let t = text.replace(/^(\s*case_clear:\s*)[\d.]+/m, `$1${cc}`)
+        if (lr !== null) t = t.replace(rot, `$1${lr}`)
+        try {
+          const r = await ergogen.process(t, { debug: true }, () => {})
+          if (offsetOk(r)) { found = { t, r, lr, cc }; break }
+        } catch (e) { /* next */ }
+      }
+      if (found) {
+        say(`case: the wall offset works with case_clear ${found.cc}${found.lr !== null ? ` and link_rot ${found.lr}` : ''}: using that (set them in config.yaml to make it permanent)`)
+        text = found.t; results = found.r
+      }
+    }
   } catch (err) {
     say(String(err && err.stack || err))
     return { code: 1, clashes: 0, log: log.join('\n') }
