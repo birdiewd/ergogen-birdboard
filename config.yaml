@@ -108,8 +108,8 @@ units:
   # The USB-C breakout (the link to the other half) sits under the right-most thumb key, at the
   # board's edge there: the edge from the inner column's bottom-right corner to the thumb key's
   # upper corner. Its port faces out through that wall (it points from the edge's middle at the
-  # thumb key's centre, inward, so the module's local x runs inward and its port end is at the
-  # edge); there is no pod or bump-out, just an opening in the wall. See the `modules` outline.
+  # thumb key's centre, inward: Ergogen's orient points a point's local y at its target, so the
+  # module's local y runs inward and its port end is at the edge); there is no pod or bump-out, just an opening in the wall. See the `modules` outline.
   # USB-C port centre heights: each receptacle (~3.2 tall) sits on its board on the floor.
   usb_z_mcu: case_floor + mcu_t + 1.6
   usb_z_link: case_floor + link_pcb_t + 1.6
@@ -458,8 +458,8 @@ outlines:
       orient: thumbfan_home_thumb
     bound: false
     adjust:
-      shift: [usb_w / 2, 0]
-    size: [usb_w, usb_h]
+      shift: [0, usb_w / 2]
+    size: [usb_h, usb_w]
   # Floor seats for the two modules: a rim round each, open at the top (where its port is).
   module_seats:
   - what: rectangle
@@ -487,22 +487,22 @@ outlines:
     where: *usbwall
     bound: false
     adjust:
-      shift: [usb_w / 2, 0]
-    size: [usb_w + 2 seat_tol + 2 seat_rim, usb_h + 2 seat_tol + 2 seat_rim]
+      shift: [0, usb_w / 2]
+    size: [usb_h + 2 seat_tol + 2 seat_rim, usb_w + 2 seat_tol + 2 seat_rim]
   - what: rectangle
     operation: subtract
     where: *usbwall
     bound: false
     adjust:
-      shift: [usb_w / 2, 0]
-    size: [usb_w + 2 seat_tol, usb_h + 2 seat_tol]
+      shift: [0, usb_w / 2]
+    size: [usb_h + 2 seat_tol, usb_w + 2 seat_tol]
   - what: rectangle
     operation: subtract
     where: *usbwall
     bound: false
     adjust:
-      shift: [-5, 0]
-    size: [10, usb_h + 10]
+      shift: [0, -5]
+    size: [usb_h + 10, 10]
   # M2 mounting holes, about 2.5 mm outside the keycaps: three on the left edge, two on the top
   # edge (in the gaps between columns), and three along the bottom.
   mount_holes:
@@ -607,8 +607,8 @@ outlines:
     where: *usbwall
     bound: false
     adjust:
-      shift: [-case_clear - 7, 0]
-    size: [14, usb_notch_w]
+      shift: [0, -case_clear - 7]
+    size: [usb_notch_w, 14]
 cases:
   # 3D-printable switch plate (z = 0 is its underside), screwed onto the case standoffs.
   #   - frame: ribs between the keycap-sized openings, frame_t thick (solid over the pods);
