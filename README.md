@@ -5,8 +5,9 @@ It's handwired, like the [Scotto44](https://scottokeebs.com/blogs/keyboards/scot
 low-profile switches clip into a 3D-printed plate that covers just the keys. The 1N4148 diodes
 and the 18 AWG solid copper rows and columns are soldered straight onto the switch pins. Each
 half has a pod at the top right of its case, by the inner column. The RP2040-Zero sits in it, and
-its USB-C port, out of the top wall, is the connection to the computer. (The USB-C breakout that links
-the halves has no pod for now; it is moving to the thumb cluster's end.) The plate covers the pod.
+its USB-C port, out of the top wall, is the connection to the computer. A USB-C breakout, the link to the
+other half, sits in a second pod past the upper end of the right-most thumb key, its port out of the
+wall there. The plate covers both pods.
 
 ## Setup
 

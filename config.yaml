@@ -22,11 +22,11 @@ units:
   thumb_hole_off: 1.5
   # v4.6: handwired, as in the Scotto44. There is no PCB or wiring board: the switches clip
   # into a printed plate, and the diodes and 18 AWG solid copper wire are soldered straight
-  # onto the switch pins underneath (wiring/build.js draws the guide). A pod
-  # sticks out of the key area's top right, holding the RP2040-Zero (to the computer) on the
-  # case floor with its USB-C port out of the top wall, right of the inner column's top key.
-  # (The USB-C breakout, the link to the other half, has no pod at the moment.) The plate
-  # runs on, solid, over the pod.
+  # onto the switch pins underneath (wiring/build.js draws the guide). Two pods
+  # stick out of the key area, each holding a module on the case floor with its USB-C port out
+  # of the wall: the RP2040-Zero (to the computer) in the top right, right of the inner column's
+  # top key, and the USB-C breakout (the link to the other half) past the upper end of the
+  # right-most thumb key. The plate runs on, solid, over both pods.
   # Case (z = 0 is the bottom of the case). Stack:
   #   floor 1.5 | wiring space 5.5 (switch pins, diodes, wires; the modules on the floor)
   #   | switch plate 2.5 (top at 9.5) | wall to 11.
@@ -105,12 +105,14 @@ units:
   mcu_pod_h: mcu_h + pod_side
   mcu_cx: 0.5px + mcu_pod_w / 2   # module centre (the pod is right of the inner column's top key)
   mcu_cy: 0.5py - mcu_h / 2
-  # Breakout pod, right of the inner column's top key (positions from matrix_inner_top),
-  # with a mounting hole below the breakout
-  link_pod_w: usb_h + 2 pod_side
-  link_pod_h: usb_w + pod_side + 7
-  link_cx: 0.5px + link_pod_w / 2                  # module centre
-  link_cy: 0.5py - usb_w / 2
+  # Breakout pod, past the upper end of the right-most thumb key (thumbfan_home_thumb; its local
+  # x runs along its length, so these are measured along the key, in its own frame): the
+  # module's near end is pod_side past the key area's end (0.5px), its port faces away from the key
+  link_pod_w: usb_h + 2 pod_side                      # across the key
+  link_cx: 0.5px + pod_side + usb_w / 2               # module centre, along the key
+  link_cy: 0
+  link_end: link_cx + usb_w / 2                       # the module's port end
+  link_pod_len: link_end + 0.02py + pod_overlap - 0.5px   # the pod, from pod_overlap short of the key area's end
   # USB-C port centre heights: each receptacle (~3.2 tall) sits on its board on the floor.
   usb_z_mcu: case_floor + mcu_t + 1.6
   usb_z_link: case_floor + link_pcb_t + 1.6
@@ -374,6 +376,14 @@ outlines:
       shift: [mcu_cx - pod_overlap / 2, 0.52py - mcu_pod_h / 2]
     size: [mcu_pod_w + pod_overlap, mcu_pod_h]
     corner: 2
+  - what: rectangle
+    operation: add
+    where: thumbfan_home_thumb
+    bound: false
+    adjust:
+      shift: [link_end + 0.02py - link_pod_len / 2, link_cy]
+    size: [link_pod_len, link_pod_w]
+    corner: 2
   # Status-light tube: its outside, and the bore for the filament.
   led_tube:
   - what: circle
@@ -446,6 +456,13 @@ outlines:
       shift: [mcu_cx, mcu_cy + 11.05]
     size: [usb_port_w, 5.3]
   # USB-C breakout, opening facing up
+  # USB-C breakout, opening away from the thumb key
+  - what: rectangle
+    where: thumbfan_home_thumb
+    bound: false
+    adjust:
+      shift: [link_cx, link_cy]
+    size: [usb_w, usb_h]
   # Floor seats for the two modules: a rim round each, open at the top (where its port is).
   module_seats:
   - what: rectangle
@@ -468,6 +485,27 @@ outlines:
     adjust:
       shift: [mcu_cx, mcu_cy + mcu_h / 2 + 5]
     size: [mcu_w + 10, 10]
+  - what: rectangle
+    operation: add
+    where: thumbfan_home_thumb
+    bound: false
+    adjust:
+      shift: [link_cx, link_cy]
+    size: [usb_w + 2 seat_tol + 2 seat_rim, usb_h + 2 seat_tol + 2 seat_rim]
+  - what: rectangle
+    operation: subtract
+    where: thumbfan_home_thumb
+    bound: false
+    adjust:
+      shift: [link_cx, link_cy]
+    size: [usb_w + 2 seat_tol, usb_h + 2 seat_tol]
+  - what: rectangle
+    operation: subtract
+    where: thumbfan_home_thumb
+    bound: false
+    adjust:
+      shift: [link_cx + usb_w / 2 + 5, link_cy]
+    size: [10, usb_h + 10]
   # M2 mounting holes, 2.5 mm outside the keycaps: two on the left edge, one above the ring
   # key, three along the bottom and one in the breakout's pod.
   mount_holes:
@@ -510,12 +548,6 @@ outlines:
     radius: hole_d / 2
     adjust:
       shift: [-0.6kx - thumb_hole_off, 0]
-  # above the right-most thumb key: past its upper end, mirroring the one below it
-  - what: circle
-    where: thumbfan_home_thumb
-    radius: hole_d / 2
-    adjust:
-      shift: [0.6kx + thumb_hole_off, 0]
   # beside the MCU pod, by the inner column's top key
   - what: circle
     where: matrix_inner_top
@@ -531,6 +563,13 @@ outlines:
     adjust:
       shift: [mcu_cx, 0.52py + (case_off - 1) / 2]
     size: [usb_tab_w, case_off + 1]
+  - what: rectangle
+    operation: add
+    where: thumbfan_home_thumb
+    bound: false
+    adjust:
+      shift: [link_end + 0.02py + (case_off - 1) / 2, link_cy]
+    size: [case_off + 1, usb_tab_w]
   # Top layer of the switch plate: the key area and the pods, with a switch cutout per key
   # and the mounting holes.
   plate:
@@ -570,6 +609,13 @@ outlines:
     adjust:
       shift: [mcu_cx, 0.5py + case_clear + 7]
     size: [usb_notch_w, 14]
+  usb_notch_link:
+  - what: rectangle
+    where: thumbfan_home_thumb
+    bound: false
+    adjust:
+      shift: [link_end + case_clear + 7, link_cy]
+    size: [14, usb_notch_w]
 cases:
   # 3D-printable switch plate (z = 0 is its underside), screwed onto the case standoffs.
   #   - frame: ribs between the keycap-sized openings, frame_t thick (solid over the pods);
@@ -637,4 +683,9 @@ cases:
       name: usb_notch_mcu
       extrude: case_h
       shift: [0, 0, usb_z_mcu - usb_notch_down]
+      operation: subtract
+    - what: outline
+      name: usb_notch_link
+      extrude: case_h
+      shift: [0, 0, usb_z_link - usb_notch_down]
       operation: subtract

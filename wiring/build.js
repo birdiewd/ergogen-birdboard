@@ -1,7 +1,8 @@
 // Builds the v4.6 keyboard: runs Ergogen on config.yaml + footprints/, writes everything it
 // makes, builds the right half's cases from a mirrored run, and draws the handwiring guide.
 // The RP2040-Zero (USB to the computer) sits in a pod off the inner column's top key, its port
-// out of the top wall. (The USB-C breakout, the link between the halves, has no pod at present.)
+// out of the top wall. The USB-C breakout (the link between the halves) sits in a pod past the
+// upper end of the right-most thumb key, its port out of the wall there.
 //   output/outlines, output/cases       everything Ergogen makes (left half)
 //   output/cases/*_right.jscad          the same cases from a mirrored run (right half)
 //   output/wiring/wiring_<half>.svg     wiring guide, seen from below (as you wire it)
@@ -254,7 +255,7 @@ const layout = (L, mirror) => {
     outline: L.outline.map(fx),
     holes: L.mountHoles.map(fx),
     mcu: G.rectPoly(0, 0, L.U.mcu_w, L.U.mcu_h, p => G.add(M, p)),
-    link: Lk && G.rectPoly(0, 0, L.U.usb_h, L.U.usb_w, p => G.add(Lk, p)),
+    link: Lk && G.rectPoly(0, 0, L.U.usb_w, L.U.usb_h, p => fx(L.K('thumbfan_home_thumb', L.U.link_cx + p[0], L.U.link_cy + p[1]))),   // the breakout lies along the thumb key, port outwards
   }
 }
 
@@ -292,7 +293,7 @@ const svgGuide = (g, title) => {
     s.push(`<circle cx="${r2(tx(k.cathode))}" cy="${r2(ty(k.cathode))}" r="0.5" fill="#c0392b"/>`)
   }
   for (const n of g.nets) s.push(text(G.add(n.end, n.net[0] === 'C' ? [0, 2.2] : [0, 1.6]), `${n.net} ${PINS[n.net]}`, 1.7, `font-weight="bold" fill="${COLOURS[n.net[0]]}"`))
-  const legend = [[COLOURS.C, 'column wire, on the switches\' column pins (heat shrink it)'], [COLOURS.R, 'row wire, on the diodes\' cathode legs (bare)'], ['#e67e22', '1N4148: anode leg to the other pin, band towards the row'], ['#f1c40f', 'column passes a row: keep the heat shrink here']]
+  const legend = [[COLOURS.C, 'column wire, on the switches\' column pins (heat shrink it)'], [COLOURS.R, 'row wire, on the diodes\' cathode legs (bare)'], ['#e67e22', '1N4148: anode leg to the other pin, band towards the row'], ['#f1c40f', 'column passes a row: keep the heat shrink here'], ['#2a9d4a', 'MCU to breakout: 5V to V, GND to G, GP8 to D+']]
   const lg = legend.map(([c, t], i) => `<rect x="2" y="${H + 10 + i * 4}" width="6" height="2.4" fill="${c}"/><text x="10" y="${H + 12 + i * 4}" font-size="2.4" font-family="sans-serif">${t}</text>`).join('\n')
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${r2(W)} ${r2(H + 32)}" width="${r2(W * 5)}" height="${r2((H + 32) * 5)}">
 <rect width="100%" height="100%" fill="#fff"/>
@@ -308,8 +309,8 @@ const ASSEMBLY = half => `1. Print \`stl/switchplate${half === 'right' ? '_right
 2. Fit a 1N4148 on every switch: the anode leg (the end without the band) bent over to the switch pin nearer the middle of the key and soldered there, the body standing beside the switch, and the cathode leg pointing along the row. The band faces the row wire.
 3. Rows: lay a bare 18 AWG wire along each row over the cathode legs (red on the guide) and solder each leg to it. Trim the legs.
 4. Columns: cut each column wire to length, slide heat shrink over every stretch between two switches (the yellow marks show where it passes over a row), strip it at each column pin and solder it to the pins (blue).
-5. Put the RP2040-Zero in its seat in the pod by the inner column, component side up with its port at the top wall, on double-sided tape.
-6. Wire each row and column from its end (labelled on the guide) to its MCU pin, going by the pin labels printed on the module. Keep every wire low, under the plate's standoff height.
+5. Put the RP2040-Zero in its seat in the pod by the inner column and the USB-C breakout in its seat in the pod past the thumb key's upper end, both component side up with their ports at the wall, on double-sided tape.
+6. Wire each row and column from its end (labelled on the guide) to its MCU pin, going by the pin labels printed on the module, and 5V to the breakout's V, GND to G and GP8 to D+ (these three run across the half, from pod to pod). Keep every wire low, under the plate's standoff height.
 7. Check every key (press it) for continuity from its column's MCU pin to its row's MCU pin, and the rows and columns for shorts to each other.
 8. Press a piece of clear 1.75 mm filament, about 4.5 mm long, into the tube under the plate over the RP2040-Zero's LED, from the top, and cut or sand it flush with the plate. It is the status-light pipe.
 9. Screw the switch plate onto the standoffs (M2 into heat-set inserts). It covers both pods.`
@@ -404,7 +405,7 @@ const build = async ({ echo = false } = {}) => {
     const L = {
       P, U, K, keyNames: Object.keys(P), mountHoles, outline,
       M: at([{ ref: 'matrix_inner_top', shift: ['mcu_cx', 'mcu_cy'] }]),
-      L: results.outlines.usb_notch_link ? at([{ ref: 'matrix_inner_top', shift: ['link_cx', 'link_cy'] }]) : null,
+      L: results.outlines.usb_notch_link ? at([{ ref: 'thumbfan_home_thumb', shift: ['link_cx', 'link_cy'] }]) : null,
     }
     for (const [half, mirror] of [['left', false], ['right', true]]) {
       const g = layout(L, mirror)
