@@ -94,12 +94,24 @@ const lipSource = (inner, notches, U) => {
     tris.push([d, c, e], [d, e, g])          // the top, under the plate
     tris.push([g, e, b], [g, b, a])          // the 45 degree underside
   }
-  // each opening's cut runs on inward (down, -y: both openings are in the top wall) past the
-  // lip's width, so no strip of lip is left across it, and stays the opening's width
+  // each opening's cut is the opening's rectangle, run on inward (toward the case's inside, whichever
+  // way the opening faces) past the lip's width, so no strip of lip is left across it, and stays the
+  // opening's width
+  const inside = (p, poly) => { let r = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[j], b = poly[i]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) r = !r } return r }
   const cut = notches.map(n => {
-    const xs = n.map(p => p[0]), ys = n.map(p => p[1])
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys) - w - 2, y1 = Math.max(...ys)
-    return `${Inlay.polyExpr([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])}.extrude({ offset: [0, 0, ${U.case_h + 2}] }).translate([0, 0, -1])`
+    const c = [n.reduce((s, p) => s + p[0], 0) / n.length, n.reduce((s, p) => s + p[1], 0) / n.length]
+    // the opening's long axis: its longest edge's direction
+    let u = null, best = 0
+    for (let i = 0; i < n.length; i++) { const q = n[(i + 1) % n.length], dx = q[0] - n[i][0], dy = q[1] - n[i][1], l = Math.hypot(dx, dy); if (l > best) { best = l; u = [dx / l, dy / l] } }
+    const v = [-u[1], u[0]]
+    const t = n.map(p => (p[0] - c[0]) * u[0] + (p[1] - c[1]) * u[1]), s = n.map(p => (p[0] - c[0]) * v[0] + (p[1] - c[1]) * v[1])
+    let t0 = Math.min(...t), t1 = Math.max(...t)
+    const s0 = Math.min(...s), s1 = Math.max(...s)
+    // the end that's inside the case is the one whose far side is inside the wall's inner outline
+    const probe = sg => [c[0] + sg * u[0] * ((t1 - t0) / 2 + w + 1), c[1] + sg * u[1] * ((t1 - t0) / 2 + w + 1)]
+    if (inside(probe(1), inner)) t1 += w + 2; else t0 -= w + 2
+    const at = (tt, ss) => [c[0] + u[0] * tt + v[0] * ss, c[1] + u[1] * tt + v[1] * ss]
+    return `${Inlay.polyExpr([at(t0, s0), at(t1, s0), at(t1, s1), at(t0, s1)])}.extrude({ offset: [0, 0, ${U.case_h + 2}] }).translate([0, 0, -1])`
   })
   return `CSG.fromPolygons(${JSON.stringify(tris)}.map(p => new CSG.Polygon(p.map(v => new CSG.Vertex(new CSG.Vector3D(v[0], v[1], v[2]))))))` +
     (cut.length ? `.subtract([${cut.join(', ')}])` : '')
