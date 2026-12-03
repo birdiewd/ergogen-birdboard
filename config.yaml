@@ -123,15 +123,6 @@ units:
   # the wall's thickness (flush with the wall's outside) with case_clear each side, so the
   # case's top reads as one surface. The plug has the room under it, up to the plate's underside.
   usb_tab_w: usb_notch_w - 2 case_clear
-  # Grip treads: vertical grooves cut into the wall's outside face where the case is pinched
-  # (the `_tread_marks` outline marks each patch's centre; wiring/build.js cuts the grooves).
-  # Each patch is tread_len long along the wall; grooves are tread_w wide, tread_d deep, one
-  # every tread_pitch, and stop tread_end short of the wall's top and above the bottom chamfer.
-  tread_d: 0.6
-  tread_w: 0.6
-  tread_pitch: 1.2
-  tread_len: 20
-  tread_end: 1
   # Keycaps (art/keycaps.js): low profile, for the KS-33's MX-style cross stem, one piece,
   # printed top down with the flat face on the bed. The stem post runs cap_stem_ext past the
   # skirt's bottom, and the post rides on the switch's slider, so the skirt can't reach the
@@ -625,19 +616,6 @@ outlines:
     adjust:
       shift: [-case_clear - 7, 0]
     size: [14, usb_notch_w]
-  # Centres of the grip-tread patches (each snaps to the nearest part of the wall): the left
-  # edge of the outer column, and the end of the thumb cluster.
-  _tread_marks:
-  - what: circle
-    where: matrix_outer_middle
-    radius: 0.5
-    adjust:
-      shift: [-0.5kx - 3, 0]
-  - what: circle
-    where: thumbfan_outer_thumb
-    radius: 0.5
-    adjust:
-      shift: [-0.5kx - 3, 0]
 cases:
   # 3D-printable switch plate (z = 0 is its underside), screwed onto the case standoffs.
   #   - frame: ribs between the keycap-sized openings, frame_t thick (solid over the pods);
