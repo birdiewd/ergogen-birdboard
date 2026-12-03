@@ -85,7 +85,9 @@ units:
   ring_w: 0.5                  #   groove width
   ring_depth: 0.8             #   groove depth into the plate's top
   # +1, or -1 in the mirrored (right half) run (wiring/build.js): the mirrored run flips every
-  # shift, but the board is not mirrored, so the RESET ring's shift is flipped back with this
+  # shift, but the board is not mirrored, so the RESET ring's shift is flipped back with this.
+  # The USB breakout's x shifts also use it: its anchor (aggregate + orient) is not flipped by the
+  # mirrored run, so its shifts are flipped with this to mirror the left half's.
   mirror_sign: 1
   usb_w: 13.8         # 4-pin USB-C breakout: length along the cable direction (up the board)
   usb_h: 12           #   and width
@@ -462,7 +464,7 @@ outlines:
         shift: [0.6px + mount_pad, -0.5py]
     bound: false
     adjust:
-      shift: [usb_w / 2, 0]
+      shift: [usb_w / 2 * mirror_sign, 0]
     size: [usb_w, usb_h]
   # Floor seats for the two modules: a rim round each, open at the top (where its port is).
   module_seats:
@@ -491,21 +493,21 @@ outlines:
     where: *usbwall
     bound: false
     adjust:
-      shift: [usb_w / 2, 0]
+      shift: [usb_w / 2 * mirror_sign, 0]
     size: [usb_w + 2 seat_tol + 2 seat_rim, usb_h + 2 seat_tol + 2 seat_rim]
   - what: rectangle
     operation: subtract
     where: *usbwall
     bound: false
     adjust:
-      shift: [usb_w / 2, 0]
+      shift: [usb_w / 2 * mirror_sign, 0]
     size: [usb_w + 2 seat_tol, usb_h + 2 seat_tol]
   - what: rectangle
     operation: subtract
     where: *usbwall
     bound: false
     adjust:
-      shift: [-5, 0]
+      shift: [-5 * mirror_sign, 0]
     size: [10, usb_h + 10]
   # M2 mounting holes, about 2.5 mm outside the keycaps: two on the left edge, two on the top
   # edge (in the gaps between columns), and three along the bottom.
@@ -568,7 +570,7 @@ outlines:
     where: *usbwall
     bound: false
     adjust:
-      shift: [-(case_off - 1) / 2, 0]
+      shift: [-(case_off - 1) / 2 * mirror_sign, 0]
     size: [case_off + 1, usb_tab_w]
   # Top layer of the switch plate: the key area and the pods, with a switch cutout per key
   # and the mounting holes.
@@ -614,7 +616,7 @@ outlines:
     where: *usbwall
     bound: false
     adjust:
-      shift: [-case_clear - 7, 0]
+      shift: [(-case_clear - 7) * mirror_sign, 0]
     size: [14, usb_notch_w]
 cases:
   # 3D-printable switch plate (z = 0 is its underside), screwed onto the case standoffs.
