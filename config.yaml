@@ -125,6 +125,12 @@ units:
   # the wall's thickness (flush with the wall's outside) with case_clear each side, so the
   # case's top reads as one surface. The plug has the room under it, up to the plate's underside.
   usb_tab_w: usb_notch_w - 2 case_clear
+  # Grip treads: tread_n round bumps, tread_r in radius, spread evenly along each of two faces of
+  # the case wall (the `_tread_marks` outline marks the faces). Each is a vertical half-round
+  # on the wall's outside face, added to the case in wiring/build.js; nothing else changes.
+  tread_r: 1.0
+  tread_n: 8
+  tread_margin: tread_r + 0.5   # clear of each end of the face's straight run
   # Keycaps (art/keycaps.js): low profile, for the KS-33's MX-style cross stem, one piece,
   # printed top down with the flat face on the bed. The stem post runs cap_stem_ext past the
   # skirt's bottom, and the post rides on the switch's slider, so the skirt can't reach the
@@ -591,6 +597,19 @@ outlines:
       name: keys
     - operation: subtract
       name: mount_holes
+  # Where the two tread faces are (a marker on each, on the case's outside face): the MCU pod's
+  # right face, and the right-most thumb key's lower face (running at that key's angle).
+  _tread_marks:
+  - what: circle
+    where: matrix_inner_top
+    radius: 0.5
+    adjust:
+      shift: [mcu_cx + mcu_pod_w / 2 + case_off, 0.52py - mcu_pod_h / 2]
+  - what: circle
+    where: thumbfan_home_thumb
+    radius: 0.5
+    adjust:
+      shift: [0, -0.5py - case_off]
   # Case outlines: everything inside, grown outwards.
   case_outer:
     - name: _inside
