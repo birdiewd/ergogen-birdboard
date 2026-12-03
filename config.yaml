@@ -632,12 +632,12 @@ outlines:
     where: mod_outer_thumb
     radius: 0.5
     adjust:
-      shift: [-sw_pitch, -0.5ky - 3]
+      shift: [0, -0.5ky - 3]
   - what: circle
     where: thumbfan_fn_thumb
     radius: 0.5
     adjust:
-      shift: [-sw_pitch, -0.5ky - 3]
+      shift: [0, -0.5ky - 3]
 cases:
   # 3D-printable switch plate (z = 0 is its underside), screwed onto the case standoffs.
   #   - frame: ribs between the keycap-sized openings, frame_t thick (solid over the pods);
