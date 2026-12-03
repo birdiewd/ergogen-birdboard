@@ -703,9 +703,12 @@ outlines:
     adjust:
       shift: [4.5 * tread_pitch, -0.5py - case_off - tread_c]
   # Case outlines: everything inside, grown outwards.
-  case_outer:
+  # (the plain outline, without the treads, is what the case's chamfered bottom is built from)
+  _case_plain:
     - name: _inside
       expand: case_off
+  case_outer:
+    - name: _case_plain
     - operation: subtract
       name: _treads
   _case_inner:

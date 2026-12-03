@@ -475,7 +475,9 @@ const build = async ({ echo = false } = {}) => {
       if (!(d >= 0 && d < 2 * Math.PI * U.case_clear + 0.5)) throw new Error(`case (${half}): _case_inner is ${inner.map(c => c.pathLength.toFixed(1)).join(' + ')} mm round against _inside's ${inside.map(c => c.pathLength.toFixed(1)).join(' + ')} mm: the case_clear offset went wrong and the case would be solid; nudge case_clear`)
     }
     writeCases(right.cases, '_right', put)
-    const caseChains = makerjs.model.findChains(results.outlines.case_outer.yaml)
+    // (the chamfered bottom comes from the outline without the grip treads: shrinking the scalloped one
+    // folds the thin flats between scallops over on themselves)
+    const caseChains = makerjs.model.findChains(results.outlines._case_plain.yaml)
     const caseOutline = makerjs.chain.toKeyPoints(caseChains.sort((a, b) => b.pathLength - a.pathLength)[0], 0.5)
     // The case's bottom, rebuilt in 0.1 mm slices up to the top of the chamfer: the floor's
     // outline in each slice, inset by what the 45 degree chamfer takes at the slice's middle
