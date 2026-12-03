@@ -152,6 +152,78 @@ const treadBumps = (marks, outline, U, fx, say) => {
   return out
 }
 
+// Magnet recesses: the two halves fold together floor to floor for transport, held by magnets
+// (U.magnet_l x magnet_w x magnet_t) lying flat in pockets cut down into the floor from the
+// inside, each leaving U.magnet_skin of floor under it. The right half's pockets are the left's,
+// mirrored, so each lands on its partner when one half is flipped onto the other.
+// Plans U.magnet_n pockets, each beside a standoff: for each standoff, every spot and angle
+// within a few mm of it is tried, and the nearest one that clears the switch pins, diodes, wires,
+// the module seats and modules, the wall and every standoff is kept; the standoffs that got a
+// spot are then thinned to the U.magnet_n furthest apart. Returns [{ c, ang, corners }] (the
+// pocket's centre, its long axis' angle in degrees, and its corners, with clearance added).
+const magnetPlan = (g, L, U, results, wallInner, say) => {
+  const rb = standoffBase(U)
+  const segs = polys => polys.flatMap(p => p.slice(1).map((q, i) => [p[i], q]))
+  const closed = p => [...p, p[0]]
+  const chainsOf = name => makerjs.model.findChains(results.outlines[name].yaml).map(c => closed(makerjs.chain.toKeyPoints(c, 0.5)))
+  const pins = g.keys.flatMap(k => [k.col, k.dio])
+  const things = [
+    ['a switch pin', 1.0, null, pins],
+    ['a diode', 0.8, segs(g.keys.map(k => closed(k.diode))), null],
+    ['a wire', 0.5, segs(g.nets.map(n => n.pts)), null],
+    ['a module seat', 1.0, segs(chainsOf('module_seats')), null],
+    ['a module', 1.0, segs(chainsOf('modules')), null],
+    ['the wall', 1.5, segs([closed(wallInner)]), null],
+  ]
+  const hl = U.magnet_l / 2 + U.magnet_clear, hw = U.magnet_w / 2 + U.magnet_clear
+  const place = (c, ang) => {
+    const co = Math.cos(ang), si = Math.sin(ang)
+    return [[hl, hw], [-hl, hw], [-hl, -hw], [hl, -hw]].map(([x, y]) => [c[0] + x * co - y * si, c[1] + x * si + y * co])
+  }
+  // the smallest margin (distance less the clearance wanted) over everything, and what it is
+  const margin = rect => {
+    let worst = { m: Infinity, what: '' }
+    for (const [what, want, ss, pts] of things) {
+      let d = Infinity
+      if (pts) for (const p of pts) { const q = G.pointPoly(p, rect); d = Math.min(d, q.inside ? 0 : q.d) }
+      else for (const [a, b] of ss) d = Math.min(d, G.segPoly(a, b, rect))
+      if (d - want < worst.m) worst = { m: d - want, what }
+    }
+    if (!rect.every(p => G.pointPoly(p, wallInner).inside)) worst = { m: -1, what: 'outside the wall' }
+    for (const h of L.mountHoles) { const q = G.pointPoly(h, rect), d = q.inside ? 0 : q.d; if (d - rb - 0.8 < worst.m) worst = { m: d - rb - 0.8, what: 'a standoff' } }
+    return worst
+  }
+  const found = []
+  for (const h of L.mountHoles) {
+    let pick = null
+    for (let deg = 0; deg < 360; deg += 15) for (const along of [false, true]) for (let extra = 0; extra <= 6; extra += 0.5) {
+      const th = deg * Math.PI / 180, ang = along ? th : th + Math.PI / 2
+      const e = along ? hl : hw
+      const c = [h[0] + Math.cos(th) * (rb + 0.8 + e + extra), h[1] + Math.sin(th) * (rb + 0.8 + e + extra)]
+      const rect = place(c, ang), w = margin(rect)
+      if (w.m >= 0 && (!pick || extra < pick.extra)) pick = { c, ang, rect, extra, h, w }
+    }
+    if (pick) found.push(pick)
+  }
+  // thin to the U.magnet_n furthest apart: start with the most separated pair, then add the one furthest from those chosen
+  const chosen = []
+  if (found.length <= U.magnet_n) chosen.push(...found)
+  else {
+    let bp = null
+    for (let i = 0; i < found.length; i++) for (let j = i + 1; j < found.length; j++) { const d = G.dist(found[i].c, found[j].c); if (!bp || d > bp.d) bp = { d, i, j } }
+    chosen.push(found[bp.i], found[bp.j])
+    while (chosen.length < U.magnet_n) {
+      let best = null
+      for (const f of found) if (!chosen.includes(f)) { const d = Math.min(...chosen.map(c => G.dist(c.c, f.c))); if (!best || d > best.d) best = { d, f } }
+      chosen.push(best.f)
+    }
+  }
+  say(`magnets: ${chosen.length} of ${U.magnet_n} recesses placed (${found.length} of ${L.mountHoles.length} standoffs have room for one), each ${(U.magnet_l).toFixed(0)} x ${U.magnet_w} mm, ${(U.case_floor - U.magnet_skin).toFixed(1)} mm deep into the floor`)
+  if (chosen.length < U.magnet_n) say('magnets: WARNING: fewer recesses than asked for fit clear of everything; free some room or lower magnet_n')
+  for (const p of chosen) say(`  recess at (${p.c[0].toFixed(1)}, ${p.c[1].toFixed(1)}), long axis ${((p.ang * 180 / Math.PI) % 180).toFixed(0)} degrees, ${p.extra.toFixed(1)} mm clear of the standoff at (${p.h[0].toFixed(1)}, ${p.h[1].toFixed(1)}); tightest: ${p.w.m.toFixed(2)} mm over its margin, ${p.w.what}`)
+  return chosen.map(p => ({ c: p.c, ang: p.ang, corners: p.rect }))
+}
+
 // How close the lip's inner edge comes to the switches hanging under the plate (each switch's
 // 14 mm body, square round its key), on the left half (the right is its mirror image)
 const lipCheck = (L, g, inner, U, say) => {
@@ -166,7 +238,7 @@ const lipCheck = (L, g, inner, U, say) => {
   say(`lip: ${U.lip_w} mm wide; its inner edge comes ${inside ? 'INTO a switch body' : `${worst.d.toFixed(2)} mm from a switch body`} (${worst.key})`)
 }
 
-const withInserts = (src, holes, pockets, U, lip = null, bumps = []) => {
+const withInserts = (src, holes, pockets, U, lip = null) => {
   const f = v => Math.round(v * 1e4) / 1e4
   const top = U.plate_z + 0.01, bottom = U.case_floor
   const trim = pockets.map(p => `${Inlay.polyExpr(p)}.extrude({ offset: [0, 0, ${f(U.plate_z + 1)}] })`)
@@ -174,7 +246,6 @@ const withInserts = (src, holes, pockets, U, lip = null, bumps = []) => {
     `CSG.cylinder({ start: [${f(x)}, ${f(y)}, ${f(bottom - 0.01)}], end: [${f(x)}, ${f(y)}, ${f(U.plate_z)}], radiusStart: ${f(standoffBase(U))}, radiusEnd: ${f(U.standoff_r)}, resolution: 64 })` +
     (trim.length ? `.subtract([${trim.join(', ')}])` : ''))
   if (lip) posts.push(lip)
-  posts.push(...bumps)
   const taper = Math.min((U.insert_r - U.insert_r_min) / Math.tan(U.insert_taper * Math.PI / 180), top - bottom)
   const rEnd = U.insert_r - taper * Math.tan(U.insert_taper * Math.PI / 180)
   const cuts = holes.flatMap(([x, y]) => [
@@ -528,12 +599,18 @@ const build = async ({ echo = false } = {}) => {
     const notches = ['usb_notch_mcu', 'usb_notch_link'].filter(n => results.outlines[n]).flatMap(n => makerjs.model.findChains(results.outlines[n].yaml).map(c => makerjs.chain.toKeyPoints(c, 0.5)))
     lipCheck(L, layout(L, false), caseInner, U, say)
     const fxc = mirror => p => (mirror ? [-p[0], p[1]] : p)
+    const magnets = magnetPlan(layout(L, false), L, U, results, caseInner, say)
     const treadMarks = []
     makerjs.model.walk(results.outlines._tread_marks.yaml, { onPath: w => { if (w.pathContext.type === 'circle') treadMarks.push(makerjs.point.add(w.pathContext.origin, w.offset)) } })
     for (const [suffix, mirror, base] of [['', false, results.cases.keyboard_case.jscad], ['_right', true, right.cases.keyboard_case.jscad || right.cases.keyboard_case]]) {
       // no art on the case: the inlay only rebuilds its chamfered bottom
       const inlay = Inlay.build({ art: [], holes: [], depth: 0, outline: caseOutline, mirror, edge: U.case_chamfer })
-      put(`cases/keyboard_case${suffix}.jscad`, inlay.caseWith(Inlay.with2d(withInserts(base, mountHoles.map(fxc(mirror)), pockets.map(p => p.map(fxc(mirror))), U, lipSource(caseInner.map(fxc(mirror)), notches.map(n => n.map(fxc(mirror))), U), treadBumps(treadMarks, caseOutline, U, fxc(mirror), m => say(`${suffix ? 'right' : 'left'} ${m}`))), 'case_outer'), slicesAt(mirror), { cut: false }))
+      const fx = fxc(mirror)
+      // the grip bumps and the magnet recesses go on after the chamfered bottom is rebuilt (which would
+      // otherwise fill in the recesses' bottom 0.8 mm and trim the bumps)
+      const depth = U.case_floor - U.magnet_skin
+      const rec = magnets.map(m => `${Inlay.polyExpr(m.corners.map(fx))}.extrude({ offset: [0, 0, ${Math.round((depth + 0.5) * 1e3) / 1e3}] }).translate([0, 0, ${Math.round(U.magnet_skin * 1e3) / 1e3}])`)
+      put(`cases/keyboard_case${suffix}.jscad`, inlay.caseWith(Inlay.with2d(withInserts(base, mountHoles.map(fx), pockets.map(p => p.map(fx)), U, lipSource(caseInner.map(fx), notches.map(n => n.map(fx)), U)), 'case_outer'), slicesAt(mirror), { cut: false, union: treadBumps(treadMarks, caseOutline, U, fx, m => say(`${suffix ? 'right' : 'left'} ${m}`)), subtract: rec }))
     }
     // keycaps, the keymap planner's layout, the legend holder and the UV print files
     const ext = makerjs.measure.modelExtents(results.outlines.case_outer.yaml)

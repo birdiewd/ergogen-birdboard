@@ -259,7 +259,7 @@ function art2d() { return ${cag.expr}${holeCuts}; }
     //           expression for the part's 2D outline in that slice; the art is taken out of
     //           every slice inside the art's depth
     //   cut: false rebuilds the slices without taking the art out (for the chamfer alone)
-    caseWith: (base, slices, { cut = true } = {}) => {
+    caseWith: (base, slices, { cut = true, union = [], subtract = [] } = {}) => {
       const lo = Math.min(...slices.map(s => s.z0)), hi = Math.max(...slices.map(s => s.z1))
       const keep = top === null
         ? `whole().intersect(CSG.cube({ corner1: [-1000, -1000, ${r4(hi)}], corner2: [1000, 1000, 1000] }))`
@@ -278,7 +278,7 @@ function art2d() { return ${cag.expr}${holeCuts}; }
 function main() {
   return unionAll([
     ${[keep, ...layers].join(',\n    ')}
-  ]).fixTJunctions();
+  ])${union.length ? `.union([\n    ${union.join(',\n    ')}\n  ])` : ''}${subtract.length ? `.subtract([\n    ${subtract.join(',\n    ')}\n  ])` : ''}.fixTJunctions();
 }
 `
     },

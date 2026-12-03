@@ -128,6 +128,15 @@ units:
   # Grip treads: tread_n round bumps, tread_r in radius, spread evenly along each of two faces of
   # the case wall (the `_tread_marks` outline marks the faces). Each is a vertical half-round
   # on the wall's outside face, added to the case in wiring/build.js; nothing else changes.
+  # Magnet recesses (the halves fold floor to floor, held by a magnet pair at each): pockets in
+  # the floor, cut down from the inside beside the standoffs, leaving magnet_skin of floor under
+  # each magnet (so it stands proud of the floor by its thickness less the pocket's depth).
+  magnet_l: 10
+  magnet_w: 3
+  magnet_t: 2
+  magnet_clear: 0.15   # pocket clearance all round
+  magnet_skin: 0.4     # floor left under each magnet, on the case's outside
+  magnet_n: 4          # recesses per half
   tread_r: 1.0
   tread_n: 8
   tread_margin: tread_r + 0.5   # clear of each end of the face's straight run
