@@ -128,10 +128,10 @@ units:
   # Grip treads: round-bottomed vertical grooves cut into the wall's outside face, as scallops in
   # the case's outline (the `_treads` outline, subtracted from `case_outer`), so they run the wall's
   # full height. Each is a tread_r circle centred tread_c outside the face (so tread_r - tread_c
-  # = 0.6 deep), tread_pitch apart, 7 to a patch.
+  # = 0.6 deep), tread_pitch apart, 10 to a patch.
   tread_r: 0.8
   tread_c: 0.2
-  tread_pitch: 2.4
+  tread_pitch: 2.2
   # Keycaps (art/keycaps.js): low profile, for the KS-33's MX-style cross stem, one piece,
   # printed top down with the flat face on the bed. The stem post runs cap_stem_ext past the
   # skirt's bottom, and the post rides on the switch's slider, so the skirt can't reach the
@@ -598,80 +598,110 @@ outlines:
       name: keys
     - operation: subtract
       name: mount_holes
-  # Grip-tread scallops, in two patches: on the MCU pod's right wall (the board's top right), and
-  # on the right-most thumb key's lower wall, from just under its USB-breakout end running back
-  # along it. Cut out of `case_outer`.
+  # Grip-tread scallops, in two patches, each centred on its wall: the MCU pod's right wall (the
+  # board's top right), and the right-most thumb key's lower wall (centred on the key). Cut out of
+  # `case_outer`.
   _treads:
   - what: circle
     where: matrix_inner_top
     radius: tread_r
     adjust:
-      shift: [mcu_cx + mcu_pod_w / 2 + case_off + tread_c, 0.52py - mcu_pod_h / 2 + -3 * tread_pitch]
+      shift: [mcu_cx + mcu_pod_w / 2 + case_off + tread_c, 0.52py - mcu_pod_h / 2 + -4.5 * tread_pitch]
   - what: circle
     where: matrix_inner_top
     radius: tread_r
     adjust:
-      shift: [mcu_cx + mcu_pod_w / 2 + case_off + tread_c, 0.52py - mcu_pod_h / 2 + -2 * tread_pitch]
+      shift: [mcu_cx + mcu_pod_w / 2 + case_off + tread_c, 0.52py - mcu_pod_h / 2 + -3.5 * tread_pitch]
   - what: circle
     where: matrix_inner_top
     radius: tread_r
     adjust:
-      shift: [mcu_cx + mcu_pod_w / 2 + case_off + tread_c, 0.52py - mcu_pod_h / 2 + -1 * tread_pitch]
+      shift: [mcu_cx + mcu_pod_w / 2 + case_off + tread_c, 0.52py - mcu_pod_h / 2 + -2.5 * tread_pitch]
   - what: circle
     where: matrix_inner_top
     radius: tread_r
     adjust:
-      shift: [mcu_cx + mcu_pod_w / 2 + case_off + tread_c, 0.52py - mcu_pod_h / 2 + 0 * tread_pitch]
+      shift: [mcu_cx + mcu_pod_w / 2 + case_off + tread_c, 0.52py - mcu_pod_h / 2 + -1.5 * tread_pitch]
   - what: circle
     where: matrix_inner_top
     radius: tread_r
     adjust:
-      shift: [mcu_cx + mcu_pod_w / 2 + case_off + tread_c, 0.52py - mcu_pod_h / 2 + 1 * tread_pitch]
+      shift: [mcu_cx + mcu_pod_w / 2 + case_off + tread_c, 0.52py - mcu_pod_h / 2 + -0.5 * tread_pitch]
   - what: circle
     where: matrix_inner_top
     radius: tread_r
     adjust:
-      shift: [mcu_cx + mcu_pod_w / 2 + case_off + tread_c, 0.52py - mcu_pod_h / 2 + 2 * tread_pitch]
+      shift: [mcu_cx + mcu_pod_w / 2 + case_off + tread_c, 0.52py - mcu_pod_h / 2 + 0.5 * tread_pitch]
   - what: circle
     where: matrix_inner_top
     radius: tread_r
     adjust:
-      shift: [mcu_cx + mcu_pod_w / 2 + case_off + tread_c, 0.52py - mcu_pod_h / 2 + 3 * tread_pitch]
+      shift: [mcu_cx + mcu_pod_w / 2 + case_off + tread_c, 0.52py - mcu_pod_h / 2 + 1.5 * tread_pitch]
+  - what: circle
+    where: matrix_inner_top
+    radius: tread_r
+    adjust:
+      shift: [mcu_cx + mcu_pod_w / 2 + case_off + tread_c, 0.52py - mcu_pod_h / 2 + 2.5 * tread_pitch]
+  - what: circle
+    where: matrix_inner_top
+    radius: tread_r
+    adjust:
+      shift: [mcu_cx + mcu_pod_w / 2 + case_off + tread_c, 0.52py - mcu_pod_h / 2 + 3.5 * tread_pitch]
+  - what: circle
+    where: matrix_inner_top
+    radius: tread_r
+    adjust:
+      shift: [mcu_cx + mcu_pod_w / 2 + case_off + tread_c, 0.52py - mcu_pod_h / 2 + 4.5 * tread_pitch]
   - what: circle
     where: thumbfan_home_thumb
     radius: tread_r
     adjust:
-      shift: [0.6px + mount_pad - 11 + -3 * tread_pitch, -0.5py - case_off - tread_c]
+      shift: [-4.5 * tread_pitch, -0.5py - case_off - tread_c]
   - what: circle
     where: thumbfan_home_thumb
     radius: tread_r
     adjust:
-      shift: [0.6px + mount_pad - 11 + -2 * tread_pitch, -0.5py - case_off - tread_c]
+      shift: [-3.5 * tread_pitch, -0.5py - case_off - tread_c]
   - what: circle
     where: thumbfan_home_thumb
     radius: tread_r
     adjust:
-      shift: [0.6px + mount_pad - 11 + -1 * tread_pitch, -0.5py - case_off - tread_c]
+      shift: [-2.5 * tread_pitch, -0.5py - case_off - tread_c]
   - what: circle
     where: thumbfan_home_thumb
     radius: tread_r
     adjust:
-      shift: [0.6px + mount_pad - 11 + 0 * tread_pitch, -0.5py - case_off - tread_c]
+      shift: [-1.5 * tread_pitch, -0.5py - case_off - tread_c]
   - what: circle
     where: thumbfan_home_thumb
     radius: tread_r
     adjust:
-      shift: [0.6px + mount_pad - 11 + 1 * tread_pitch, -0.5py - case_off - tread_c]
+      shift: [-0.5 * tread_pitch, -0.5py - case_off - tread_c]
   - what: circle
     where: thumbfan_home_thumb
     radius: tread_r
     adjust:
-      shift: [0.6px + mount_pad - 11 + 2 * tread_pitch, -0.5py - case_off - tread_c]
+      shift: [0.5 * tread_pitch, -0.5py - case_off - tread_c]
   - what: circle
     where: thumbfan_home_thumb
     radius: tread_r
     adjust:
-      shift: [0.6px + mount_pad - 11 + 3 * tread_pitch, -0.5py - case_off - tread_c]
+      shift: [1.5 * tread_pitch, -0.5py - case_off - tread_c]
+  - what: circle
+    where: thumbfan_home_thumb
+    radius: tread_r
+    adjust:
+      shift: [2.5 * tread_pitch, -0.5py - case_off - tread_c]
+  - what: circle
+    where: thumbfan_home_thumb
+    radius: tread_r
+    adjust:
+      shift: [3.5 * tread_pitch, -0.5py - case_off - tread_c]
+  - what: circle
+    where: thumbfan_home_thumb
+    radius: tread_r
+    adjust:
+      shift: [4.5 * tread_pitch, -0.5py - case_off - tread_c]
   # Case outlines: everything inside, grown outwards.
   case_outer:
     - name: _inside
