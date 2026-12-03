@@ -345,13 +345,16 @@ const polyExpr = pts => `CAG.fromPoints(${JSON.stringify(ccw(pts).map(q => q.map
 // A closed outline moved inwards by d: each corner along its bisector, mitred (fine for
 // small d on an outline with no part narrower than 2d)
 const inset = (pts, d) => {
-  const P = ccw(pts).filter((p, i, a) => G.dist(p, a[(i + 1) % a.length]) > 1e-6), m = P.length
+  // (points closer than 0.01 mm are dropped, since a hairline edge has a random direction and its corner
+  // shoots off as a long spike, as at the cusps where the grip-tread scallops meet the wall;
+  // and no corner's miter reaches further than 3 d)
+  const P = ccw(pts).filter((p, i, a) => G.dist(p, a[(i + 1) % a.length]) > 0.01), m = P.length
   return P.map((B, i) => {
     const A = P[(i - 1 + m) % m], C = P[(i + 1) % m]
     const e1 = G.sub(B, A), e2 = G.sub(C, B)
     const n1 = G.mul([-e1[1], e1[0]], 1 / G.len(e1)), n2 = G.mul([-e2[1], e2[0]], 1 / G.len(e2))   // inward (left) normals
     const bis = G.add(n1, n2), c = G.dot(bis, n1)
-    return c < 1e-6 ? G.add(B, G.mul(n1, d)) : G.add(B, G.mul(bis, d / c))
+    return c < 1e-6 || Math.abs(d / c) > 3 * Math.abs(d) ? G.add(B, G.mul(n1, d)) : G.add(B, G.mul(bis, d / c))
   })
 }
 
