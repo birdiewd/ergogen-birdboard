@@ -625,19 +625,19 @@ outlines:
     adjust:
       shift: [-case_clear - 7, 0]
     size: [14, usb_notch_w]
-  # Centres of the grip-tread patches (each snaps to the nearest part of the wall): two "feet" on
-  # the bottom wall, one under the thumb row's left end and one under the thumb fan.
+  # Centres of the grip-tread patches (each snaps to the nearest part of the wall): the left
+  # edge of the outer column, and the end of the thumb cluster.
   _tread_marks:
   - what: circle
-    where: mod_outer_thumb
+    where: matrix_outer_middle
     radius: 0.5
     adjust:
-      shift: [0, -0.5ky - 3]
+      shift: [-0.5kx - 3, 0]
   - what: circle
-    where: thumbfan_fn_thumb
+    where: thumbfan_outer_thumb
     radius: 0.5
     adjust:
-      shift: [0, -0.5ky - 3]
+      shift: [-0.5kx - 3, 0]
 cases:
   # 3D-printable switch plate (z = 0 is its underside), screwed onto the case standoffs.
   #   - frame: ribs between the keycap-sized openings, frame_t thick (solid over the pods);
