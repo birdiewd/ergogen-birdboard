@@ -164,9 +164,14 @@ const treadBumps = (outline, notches, U, fx, say) => {
   const kept = []
   for (const p of pts) if (!kept.some(q => G.dist(p, q) < 2 * r + 0.3)) kept.push(p)
   say(`treads: ${kept.length} bumps round the ${total.toFixed(1)} mm outline, about ${U.tread_pitch} mm apart, in ${runs.length} run${runs.length === 1 ? '' : 's'} between the USB openings${pts.length > kept.length ? ` (${pts.length - kept.length} left out at tight corners)` : ''}`)
+  // each bump's foot follows the case's bottom chamfer: at height z under case_chamfer, the
+  // wall's face is inset by case_chamfer - z, and so is the bump's radius (a 45 degree cone
+  // from r - case_chamfer at the bottom up to r), then straight to the top
+  const c = Math.min(U.case_chamfer || 0, r - 0.05)
   return kept.map(q => {
-    const p = fx(q)
-    return `CSG.cylinder({ start: [${p[0].toFixed(4)}, ${p[1].toFixed(4)}, 0], end: [${p[0].toFixed(4)}, ${p[1].toFixed(4)}, ${U.case_h}], radius: ${r}, resolution: 24 })`
+    const p = fx(q), x = p[0].toFixed(4), y = p[1].toFixed(4)
+    const straight = `CSG.cylinder({ start: [${x}, ${y}, ${c}], end: [${x}, ${y}, ${U.case_h}], radius: ${r}, resolution: 24 })`
+    return c > 0 ? `CSG.cylinder({ start: [${x}, ${y}, 0], end: [${x}, ${y}, ${c + 0.01}], radiusStart: ${(r - c).toFixed(4)}, radiusEnd: ${(r + 0.01).toFixed(4)}, resolution: 24 }).union(${straight})` : straight
   })
 }
 

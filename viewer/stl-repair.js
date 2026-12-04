@@ -12,7 +12,7 @@
 //   4. triangles with no area go,
 //   5. faces doubled back on themselves (a sheet of no thickness inside a wall) go in pairs,
 //   6. any hole left (a ring of open edges) is filled.
-// The keycaps come out with every edge shared by exactly two triangles. (The cases and plates
+// The keycaps and cases come out with every edge shared by exactly two triangles. (The plates
 // aren't run through it: see isKeycap.) Reads ASCII or binary STL; writes binary.
 const fs = require('fs')
 
@@ -206,8 +206,10 @@ const repairFile = (src, dst = src) => {
   return { ...stats, open: openEdges(tris), triangles: tris.length }
 }
 
-// the files it's for: the keycaps (the cases and plates are left as OpenJSCAD writes them)
-const isKeycap = file => /^keycap_cs_.*\.stl$/i.test(require('path').basename(file))
+// the files it's for: the keycaps, and the cases (their grip treads, unioned on, leave a few
+// open edges); the plates are left as OpenJSCAD writes them. (Named for the keycaps it was
+// first for.)
+const isKeycap = file => /^(keycap_cs_.*|keyboard_case(_right)?)\.stl$/i.test(require('path').basename(file))
 
 module.exports = { repairFile, isKeycap }
 
