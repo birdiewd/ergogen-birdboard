@@ -117,39 +117,57 @@ const lipSource = (inner, notches, U) => {
     (cut.length ? `.subtract([${cut.join(', ')}])` : '')
 }
 
-// Grip treads: for each face marker (`marks`, on the case's outside face), the straight run of
-// `outline` (the case's outer outline, points) the marker is on, and on it U.tread_n round bumps
-// of radius U.tread_r, spread evenly between U.tread_margin in from each end of the run, each a
-// vertical cylinder centred on the face (so a half-round stands out of it) over the wall's full
-// height. Returns JSCAD expressions, mirrored by `fx`.
-const treadBumps = (marks, outline, U, fx, say) => {
-  const n = outline.length
-  const seg = i => { const a = outline[i % n], b = outline[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { a, b, l, u: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] } }
-  const out = []
-  for (const m of marks) {
-    let best = null
-    for (let i = 0; i < n; i++) {
-      const g = seg(i); if (!(g.l > 1e-6)) continue
-      const t = Math.max(0, Math.min(1, ((m[0] - g.a[0]) * g.u[0] + (m[1] - g.a[1]) * g.u[1]) / g.l))
-      const d = Math.hypot(m[0] - (g.a[0] + t * g.l * g.u[0]), m[1] - (g.a[1] + t * g.l * g.u[1]))
-      if (!best || d < best.d) best = { d, i }
-    }
-    const g0 = seg(best.i), same = g => g.l > 1e-6 && Math.abs(g.u[0] * g0.u[1] - g.u[1] * g0.u[0]) < 0.0087 && g.u[0] * g0.u[0] + g.u[1] * g0.u[1] > 0   // within 0.5 degree
-    // the run: this segment and the collinear ones either side of it
-    let lo = best.i, hi = best.i
-    while (hi - lo < n - 1 && same(seg(hi + 1))) hi++
-    while (hi - lo < n - 1 && same(seg(lo - 1 + n))) lo--
-    const S = seg(lo + n).a, E = seg(hi).b
-    const L = Math.hypot(E[0] - S[0], E[1] - S[1]), u = [(E[0] - S[0]) / L, (E[1] - S[1]) / L]
-    const span = L - 2 * U.tread_margin, pitch = U.tread_n > 1 ? span / (U.tread_n - 1) : 0
-    say(`treads: face at (${m[0].toFixed(1)}, ${m[1].toFixed(1)}) is ${L.toFixed(1)} mm long at ${(Math.atan2(u[1], u[0]) * 180 / Math.PI).toFixed(1)} degrees, ${best.d.toFixed(2)} mm from its marker; ${U.tread_n} bumps ${pitch.toFixed(2)} mm apart${pitch < 2 * U.tread_r + 0.3 ? ' (WARNING: that leaves under 0.3 mm between bumps, or they overlap)' : ''}`)
-    if (!(span > 0)) { say('treads: WARNING: face too short for the bumps, skipped'); continue }
-    for (let k = 0; k < U.tread_n; k++) {
-      const t = U.tread_margin + k * pitch, p = fx([S[0] + u[0] * t, S[1] + u[1] * t])
-      out.push(`CSG.cylinder({ start: [${p[0].toFixed(4)}, ${p[1].toFixed(4)}, 0], end: [${p[0].toFixed(4)}, ${p[1].toFixed(4)}, ${U.case_h}], radius: ${U.tread_r}, resolution: 32 })`)
-    }
+// Grip treads: round bumps of radius U.tread_r all round `outline` (the case's outer outline,
+// points, a closed loop), each a vertical cylinder centred on the wall's outside face (so a
+// half-round stands out of it) over the wall's full height. They're spaced evenly along the
+// outline, about U.tread_pitch apart, except at the USB openings (`notches`, outlines): no bump
+// comes within U.tread_margin of an opening's edge, and the bumps either side of each gap are
+// spaced evenly between the gaps. At a tight inside corner, a bump that would come closer than
+// 2 tread_r + 0.3 to the last one kept is left out. Returns JSCAD expressions, mirrored by `fx`.
+const treadBumps = (outline, notches, U, fx, say) => {
+  const n = outline.length, r = U.tread_r
+  // arc length to each point, round the loop
+  const at = [0]
+  for (let i = 1; i <= n; i++) at.push(at[i - 1] + G.dist(outline[i - 1], outline[i % n]))
+  const total = at[n]
+  const pointAt = s => {
+    s = ((s % total) + total) % total
+    let i = 0
+    while (i < n - 1 && at[i + 1] < s) i++
+    const a = outline[i], b = outline[(i + 1) % n], l = at[i + 1] - at[i]
+    return l > 0 ? G.add(a, G.mul(G.sub(b, a), (s - at[i]) / l)) : a
   }
-  return out
+  // blocked: a bump there would come within tread_margin of an opening (or inside it)
+  const blocked = p => notches.some(q => { const { d, inside } = G.pointPoly(p, q); return inside || d < r + U.tread_margin })
+  // the runs of the loop that are clear, found in 0.1 mm steps, starting just past an opening
+  // (so no run is split where the loop starts)
+  const step = 0.1, N = Math.ceil(total / step)
+  let s0 = 0
+  while (s0 < total && !blocked(pointAt(s0))) s0 += step
+  if (s0 >= total) s0 = 0                                    // no openings: one closed run
+  else while (blocked(pointAt(s0))) s0 += step
+  const runs = []
+  let cur = null
+  for (let k = 0; k <= N; k++) {
+    const s = s0 + Math.min(k * step, total), free = k < N && !blocked(pointAt(s))
+    if (free && !cur) cur = { a: s }
+    if (!free && cur) { cur.b = s - step; runs.push(cur); cur = null }
+  }
+  if (cur) { cur.b = s0 + total; runs.push(cur) }
+  const pts = []
+  for (const run of runs) {
+    const L = run.b - run.a, closed = runs.length === 1 && L > total - 1
+    if (closed) { const m = Math.round(total / U.tread_pitch); for (let k = 0; k < m; k++) pts.push(pointAt(run.a + k * total / m)); continue }
+    const m = Math.max(1, Math.round(L / U.tread_pitch) + 1)
+    for (let k = 0; k < m; k++) pts.push(pointAt(m > 1 ? run.a + k * L / (m - 1) : (run.a + run.b) / 2))
+  }
+  const kept = []
+  for (const p of pts) if (!kept.some(q => G.dist(p, q) < 2 * r + 0.3)) kept.push(p)
+  say(`treads: ${kept.length} bumps round the ${total.toFixed(1)} mm outline, about ${U.tread_pitch} mm apart, in ${runs.length} run${runs.length === 1 ? '' : 's'} between the USB openings${pts.length > kept.length ? ` (${pts.length - kept.length} left out at tight corners)` : ''}`)
+  return kept.map(q => {
+    const p = fx(q)
+    return `CSG.cylinder({ start: [${p[0].toFixed(4)}, ${p[1].toFixed(4)}, 0], end: [${p[0].toFixed(4)}, ${p[1].toFixed(4)}, ${U.case_h}], radius: ${r}, resolution: 24 })`
+  })
 }
 
 // Magnet recesses: the two halves fold together floor to floor for transport, held by magnets
@@ -600,8 +618,6 @@ const build = async ({ echo = false } = {}) => {
     lipCheck(L, layout(L, false), caseInner, U, say)
     const fxc = mirror => p => (mirror ? [-p[0], p[1]] : p)
     const magnets = magnetPlan(layout(L, false), L, U, results, caseInner, say)
-    const treadMarks = []
-    makerjs.model.walk(results.outlines._tread_marks.yaml, { onPath: w => { if (w.pathContext.type === 'circle') treadMarks.push(makerjs.point.add(w.pathContext.origin, w.offset)) } })
     for (const [suffix, mirror, base] of [['', false, results.cases.keyboard_case.jscad], ['_right', true, right.cases.keyboard_case.jscad || right.cases.keyboard_case]]) {
       // no art on the case: the inlay only rebuilds its chamfered bottom
       const inlay = Inlay.build({ art: [], holes: [], depth: 0, outline: caseOutline, mirror, edge: U.case_chamfer })
@@ -610,7 +626,7 @@ const build = async ({ echo = false } = {}) => {
       // otherwise fill in the recesses' bottom 0.8 mm and trim the bumps)
       const depth = U.case_floor - U.magnet_skin
       const rec = magnets.map(m => `${Inlay.polyExpr(m.corners.map(fx))}.extrude({ offset: [0, 0, ${Math.round((depth + 0.5) * 1e3) / 1e3}] }).translate([0, 0, ${Math.round(U.magnet_skin * 1e3) / 1e3}])`)
-      put(`cases/keyboard_case${suffix}.jscad`, inlay.caseWith(Inlay.with2d(withInserts(base, mountHoles.map(fx), pockets.map(p => p.map(fx)), U, lipSource(caseInner.map(fx), notches.map(n => n.map(fx)), U)), 'case_outer'), slicesAt(mirror), { cut: false, union: treadBumps(treadMarks, caseOutline, U, fx, m => say(`${suffix ? 'right' : 'left'} ${m}`)), subtract: rec }))
+      put(`cases/keyboard_case${suffix}.jscad`, inlay.caseWith(Inlay.with2d(withInserts(base, mountHoles.map(fx), pockets.map(p => p.map(fx)), U, lipSource(caseInner.map(fx), notches.map(n => n.map(fx)), U)), 'case_outer'), slicesAt(mirror), { cut: false, union: treadBumps(caseOutline, notches, U, fx, m => say(`${suffix ? 'right' : 'left'} ${m}`)), subtract: rec }))
     }
     // keycaps, the keymap planner's layout, the legend holder and the UV print files
     const ext = makerjs.measure.modelExtents(results.outlines.case_outer.yaml)
